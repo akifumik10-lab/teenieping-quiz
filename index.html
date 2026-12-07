@@ -561,32 +561,39 @@ async function savePic(id,blob,extra){
   if(db)await db.doc('pics/'+id).set(Object.assign({asset:r.id},extra));
   URL.revokeObjectURL(pics[id].url);pics[id]=Object.assign({url:blobUrl(r.id),asset:r.id},extra);
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// ひとつの canvas を つかいまわす(スマホで canvas を たくさん つくると メモリぎれに なるため)
+const icv=document.createElement('canvas');
+async function cut(img,sx,sy,sw,sh,w,h){
+  icv.width=w;icv.height=h;const g=icv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+  const blob=await new Promise(r=>icv.toBlob(r,'image/jpeg',.9));
+  if(!blob)throw new Error('きりだし しっぱい');return blob;
+}
+async function saveTry(id,blob,extra){
+  for(let t=0;;t++){try{const prev=pics[id];await savePic(id,blob,extra);
+      if(assets&&prev&&prev.asset&&prev.asset!==pics[id].asset)assets.delete(prev.asset).catch(()=>{});return}
+    catch(e){if(t>=3)throw e;await sleep(1500*(t+1))}}
+}
 pfile.addEventListener('change',async()=>{
   const f=pfile.files[0];pfile.value='';if(!f||busy)return;
   const say=t=>{const m=document.getElementById('pmsg');if(m)m.textContent=t};
-  try{
-    const img=await loadImg(URL.createObjectURL(f));
-    if(Math.abs(img.width/img.height-2206/4492)<.02){
-      busy=true;const k=img.width/2206,todo=ZCELLS.filter(([id])=>by[id]&&(!pics[id]||pics[id].poster||pics[id].zukan));let n=0;
-      for(const [id,x,y,w,h] of todo){
-        const cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;
-        cv.getContext('2d').drawImage(img,x*k,y*k,w*k,h*k,0,0,w*2,h*2);
-        const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));const prev=pics[id];
-        await savePic(id,blob,{zukan:true});n++;say(`とりこみちゅう… ${n} / ${todo.length}`);
-        if(assets&&prev&&prev.asset&&prev.asset!==pics[id].asset)assets.delete(prev.asset).catch(()=>{});
-      }
-      busy=false;book();say(todo.length?`${n}ひきぶん いれました!`:'もう ぜんぶ じぶんで いれた しゃしんに なっているよ');return;
-    }
-    if(Math.abs(img.width/img.height-2560/1108)>.03){say('この がぞうは せいぞろいポスターとも ぜんいん ずかんとも かたちが ちがうみたい。がぞう ぜんたいを えらんでね。');return}
-    busy=true;const k=img.width/2560,todo=CELLS.filter(([id])=>!pics[id]);let n=0;
-    for(const [id,x,y] of todo){
-      const cv=document.createElement('canvas');cv.width=288;cv.height=268;
-      cv.getContext('2d').drawImage(img,(x-72)*k,(y-148)*k,144*k,134*k,0,0,288,268);
-      const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
-      await savePic(id,blob,{poster:true});n++;say(`とりこみちゅう… ${n} / ${todo.length}`);
-    }
-    busy=false;book();say(todo.length?`${n}ひきぶん いれました!`:'もう ぜんぶ はいっているよ');
-  }catch(e){busy=false;say('とりこめませんでした。もういちど ためしてね。')}
+  let img;
+  try{img=await loadImg(URL.createObjectURL(f))}catch(e){say('がぞうを ひらけませんでした。PNG か JPEG の がぞうで ためしてね。');return}
+  const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;let jobs;
+  if(Math.abs(W/H-2206/4492)<.03){const k=W/2206;
+    jobs=ZCELLS.filter(([id])=>by[id]&&(!pics[id]||pics[id].poster||pics[id].zukan)).map(([id,x,y,w,h])=>[id,x*k,y*k,w*k,h*k,w*2,h*2,{zukan:true}]);
+  }else if(Math.abs(W/H-2560/1108)<.04){const k=W/2560;
+    jobs=CELLS.filter(([id])=>!pics[id]).map(([id,x,y])=>[id,(x-72)*k,(y-148)*k,144*k,134*k,288,268,{poster:true}]);
+  }else{say(`この がぞう(${W}×${H})は ぜんいん ずかんとも せいぞろいポスターとも かたちが ちがうみたい。きりとらずに がぞう ぜんたいを えらんでね。`);return}
+  if(!jobs.length){say('もう ぜんぶ はいっているよ');return}
+  busy=true;let n=0,ng=0,why='';
+  for(const [id,sx,sy,sw,sh,w,h,extra] of jobs){
+    try{await saveTry(id,await cut(img,sx,sy,sw,sh,w,h),extra);n++}
+    catch(e){ng++;why=why||String(e&&e.message||e)}
+    say(`とりこみちゅう… ${n+ng} / ${jobs.length}`);
+  }
+  busy=false;book();
+  say(ng?`${n}ひきぶん いれました。${ng}ひきぶんは うまく いかなかったので、もういちど「まとめて いれる」を おしてね。(${why.slice(0,80)})`:`${n}ひきぶん いれました!`);
 });
 function showErr(t){const n=document.createElement('p');n.className='note';n.textContent=t;main.prepend(n);setTimeout(()=>n.remove(),5000)}
 async function del(id){
