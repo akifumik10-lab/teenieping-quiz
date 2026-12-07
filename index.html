@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ティニピン クイズ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: やさしく、はずむ。こどもが ひとりで さわれる おおきさ。
+   IDEA: まほうの ずかんカード。こたえると カードが ひかって しゃしんが あらわれる。
+   PICTURE: クイズの カードそのもの(シルエット/ヒント)が いちばん おおきい。
+   COLOUR and TYPE: いちごミルクの ピンク、ラベンダー、きいろの ひかり。Zen Maru Gothic。
+   LAYOUT: うえに モードの タブ、まんなかに カード、したに 4つの おおきな ボタン。 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe6f1,#24122e);--card:light-dark(#fff,#341b44);--ink:light-dark(#3b1640,#fbe9ff);
+--sub:light-dark(#8a4f86,#d5aee0);--pink:#ff5ca8;--lav:light-dark(#b58cff,#a57cf2);--sun:#ffd23f;
+--ok:#21b37a;--ng:#ff6b6b;--line:light-dark(#f6c6dd,#53306a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;
+background-image:radial-gradient(circle at 12% 8%,light-dark(#fff6,#ff5ca822) 0 90px,transparent 91px),radial-gradient(circle at 92% 30%,light-dark(#e9dcff,#3d2156) 0 140px,transparent 141px);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:18px max(4vw,14px) 48px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:6px 0;font-weight:900;color:var(--pink);text-wrap:balance}
+h1 svg{width:.9em;height:.9em;vertical-align:-.08em}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:18px;min-height:48px}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+.tab{background:var(--card);padding:8px 16px;font-weight:700;border:3px solid var(--line)}
+.tab[aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--pink)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 10px;font-weight:700;color:var(--sub)}
+.stars{letter-spacing:2px;color:var(--sun);font-size:22px;text-shadow:0 1px 0 #c98b00}
+.card{background:var(--card);border-radius:32px;padding:clamp(18px,4vw,32px);box-shadow:0 10px 0 var(--line),0 18px 40px #b0406a22;position:relative;overflow:hidden}
+.q{font-size:clamp(22px,4.6vw,30px);font-weight:900;margin:0 0 12px;line-height:1.25}
+.stage{display:grid;place-items:center;min-height:300px;border-radius:24px;background:radial-gradient(circle,light-dark(#fff7d6,#4a2a5e) 0,light-dark(#ffe1ef,#2b1538) 70%);position:relative}
+.stage img{max-width:min(100%,340px);max-height:300px;display:block;transition:opacity .6s,transform .6s}
+.stage .photo{position:absolute;opacity:0;transform:scale(.9)}
+.stage.reveal .photo{opacity:1;transform:scale(1)}
+.stage.peek,.stage{overflow:hidden}
+.zbox{height:calc(100% - 16px);max-height:300px;aspect-ratio:1;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--pink)}
+.zbox img.zoom{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;transform:scale(2.4)}
+.stage.reveal .zoom{transform:scale(1)}
+.timer{height:12px;border-radius:99px;background:light-dark(#ffe1ef,#4a2a5e);overflow:hidden;margin-bottom:14px}.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--sun));border-radius:99px;transition:width .1s linear}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.sub2{color:var(--sub);font-weight:700;font-size:15px;margin-bottom:10px}
+.score{color:var(--pink);font-size:20px}.score b{font-size:26px}
+.more[hidden]{display:none}.more{display:block;margin:12px auto 0;background:transparent;border:3px dashed var(--lav);color:var(--lav);font-weight:900;padding:6px 20px;min-height:44px}
+.last{font-weight:900;color:var(--pink);margin:14px 0 6px}
+.start{text-align:center}.set{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px 0;font-weight:700}
+.chip{min-height:44px;font-size:16px;font-weight:700;background:var(--card);border:3px solid var(--line);padding:4px 16px;border-radius:99px}
+.chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#3b1640}
+.big-btn{font-size:28px;padding:14px 56px;margin-top:16px}
+.end .big small{font-size:.4em}.nb{font-weight:900;color:var(--ok);font-size:20px}
+.log{list-style:none;padding:0;margin:16px auto;max-width:420px;text-align:left}.log li{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:2px dotted var(--line);font-weight:700}
+.help{background:light-dark(#fff8dc,#3a2a3e);border-radius:20px;padding:14px 18px;margin:0 0 14px;font-size:15px;line-height:1.7}.help b{color:var(--pink)}.help ol{margin:6px 0 0;padding-left:1.4em}
+.hints{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hints li{background:light-dark(#fff2f8,#43254f);border-radius:18px;padding:12px 16px 12px 52px;position:relative;font-size:clamp(17px,3.6vw,21px);font-weight:700}
+.hints li::before{content:"";position:absolute;left:14px;top:50%;width:26px;height:26px;margin-top:-13px;background:var(--sun);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.tag{display:inline-block;background:var(--lav);color:#fff;border-radius:99px;padding:2px 12px;font-size:14px;font-weight:700;margin-bottom:10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.opt{background:var(--card);border:4px solid var(--line);font-size:clamp(19px,4.4vw,26px);font-weight:900;padding:14px 8px;min-height:72px;box-shadow:0 6px 0 var(--line);transition:transform .1s}
+.opt:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff;box-shadow:0 6px 0 #138055}
+.opt.ng{background:var(--ng);border-color:var(--ng);color:#fff;box-shadow:0 6px 0 #c94040}
+.opt:disabled{cursor:default}
+.opt.fk{position:relative;opacity:.75;text-decoration:line-through}.opt.fk::after{content:"いないよ";position:absolute;right:8px;top:4px;font-size:12px;text-decoration:none;background:var(--sub);color:#fff;border-radius:99px;padding:0 8px}
+.sub{color:var(--sub);margin:-6px 0 12px}#info{margin-bottom:10px}
+.bar{flex-wrap:wrap;gap:8px}
+.msg{min-height:44px;text-align:center;font-size:clamp(22px,5vw,30px);font-weight:900;margin-top:14px}
+.next{display:block;margin:6px auto 0;background:var(--pink);color:#fff;font-weight:900;font-size:22px;padding:10px 40px;box-shadow:0 6px 0 #c23a7d}
+.empty{text-align:center;padding:30px 10px}.empty p{color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ent{background:var(--card);border-radius:22px;padding:10px;border:3px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.ent .pic{aspect-ratio:1;border-radius:16px;background:light-dark(#fff2f8,#43254f);display:grid;place-items:center;overflow:hidden;color:var(--sub);font-size:14px;text-align:center}
+.ent .pic img{width:100%;height:100%;object-fit:contain}
+.ent b{font-size:18px}.ent small{color:var(--sub);font-size:13px;line-height:1.4}
+.ent .row{display:flex;gap:6px}.ent .row button{flex:1;min-height:44px;font-size:15px;font-weight:700;background:var(--lav);color:#fff;border-radius:14px}
+.ent .row .spot{background:var(--sun);color:#7a2a00}
+.ent .row .del{flex:0 0 52px;background:transparent;border:2px solid var(--line);color:var(--sub)}
+.note{font-size:14px;color:var(--sub);margin-top:22px;line-height:1.6}
+.note a{color:var(--pink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{background:var(--card);border:2px solid var(--line);padding:4px 14px;min-height:44px;font-weight:700;font-size:15px}
+.filters button[aria-pressed=true]{background:var(--lav);color:#fff;border-color:var(--lav)}
+.end{text-align:center}.end .big{font-size:clamp(48px,12vw,80px);font-weight:900;color:var(--pink);line-height:1}
+.pop{animation:pop .5s}@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.stage img,.timer i{transition:none}}
+@media(max-width:600px){.opts{gap:10px}.stage{min-height:240px}.stage img{max-height:230px}}
+
+/* ひとがめんで おさまる レイアウト */
+html,body{height:100%}
+.wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px max(3vw,10px) 8px}
+header{flex:none;flex-wrap:nowrap;gap:8px}
+h1{font-size:clamp(20px,5vw,34px);margin:0;white-space:nowrap}
+.tab{padding:4px 14px;min-height:44px}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.bar{flex:none;margin:6px 4px}
+.card{flex:1;min-height:0;margin-bottom:10px;padding:clamp(12px,2.5vw,24px)}
+.card.quiz{display:flex;flex-direction:column;gap:8px}
+.timer{flex:none;margin:0}
+.qhead{flex:none}.qhead .tag,.sub2{margin:0}.who{font-size:clamp(18px,4vw,24px);flex:1;text-align:center}
+.hwrap{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;display:flex;flex-direction:column;gap:8px}
+.hints{gap:6px}.hints li{padding:7px 12px 7px 42px;font-size:clamp(15px,3.4vw,20px);line-height:1.4}.hints li::before{left:11px;width:22px;height:22px;margin-top:-11px}
+#ph:empty{display:none}.last{margin:0 0 4px;font-size:15px}
+.hwrap .stage{min-height:0;height:clamp(130px,30dvh,300px);flex:none}
+.hwrap .stage img{max-height:100%;max-width:100%}
+.foot{flex:none;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.foot .more{margin:0}.foot .msg{margin:0;min-height:0;font-size:clamp(17px,4.2vw,24px);line-height:1.25;flex:1 1 200px}.foot .next{margin:0;padding:8px 26px;font-size:20px}
+.opts{flex:none;margin:0;gap:8px}
+.opt{min-height:clamp(52px,8dvh,72px);padding:6px;font-size:clamp(17px,4.2vw,24px)}
+.card.start,.card.end{display:flex;flex-direction:column;justify-content:center;overflow-y:auto}
+.card.end{justify-content:flex-start;gap:4px}.card.end .q{margin:0}.end .big{margin:0}.end .stars{margin:0}
+.log{flex:1;min-height:60px;overflow-y:auto;margin:6px auto;width:100%;columns:2;column-gap:18px}.log li{break-inside:avoid;font-size:15px;padding:3px 2px}
+.card.end .next{flex:none}
+body:not([data-mode=book]) .wrap>.note{display:none}
+body[data-mode=book] main{overflow-y:auto;display:block}
+body[data-mode=book] .wrap>.note{flex:none;max-height:28vh;overflow:auto;margin-top:8px}
+.tabs{flex-wrap:nowrap;flex:none}.tab{padding:4px 12px;font-size:15px}
+@media(max-width:420px){.tab{padding:4px 10px;font-size:14px}}
+@media(max-height:620px){.qhead .tag{display:none}.hwrap .stage{height:clamp(100px,26dvh,200px)}}
+.crop{position:fixed;inset:0;z-index:50;background:#2a0f35cc;display:grid;place-items:center;padding:10px}.crop[hidden]{display:none}
+.cin{background:var(--card);border-radius:24px;padding:14px;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;gap:8px}
+.ct{margin:0;font-weight:700;text-align:center}.ct b{color:var(--pink)}
+.cstage{position:relative;flex:1;min-height:0;display:flex;justify-content:center;touch-action:none;user-select:none}
+.cstage img{max-width:100%;max-height:min(58dvh,560px);display:block;border-radius:8px}
+.cbox{position:absolute;border:4px solid var(--sun);border-radius:10px;box-shadow:0 0 0 9999px #0008;cursor:move;touch-action:none}
+.cstage{overflow:hidden;border-radius:8px}
+.cs{display:flex;gap:10px;align-items:center;font-weight:700}.cs input{flex:1;accent-color:var(--pink);min-height:44px}
+.ch{margin:0;font-size:13px;color:var(--sub)}.cbtn{display:flex;gap:10px;justify-content:center}.cbtn .next{margin:0}
+
+/* タイトルバック: いちごミルクの ピンクの おびに おうかんと きらきら */
+header.hero{position:relative;overflow:hidden;margin:-10px calc(-1*max(3vw,10px)) 2px;padding:12px max(3vw,10px) 12px;
+ background:radial-gradient(circle at 18% 120%,#ffd1ec 0 60px,transparent 61px),linear-gradient(120deg,#ff8ccb 0%,#ff4fa3 45%,#c46cff 100%);
+ border-radius:0 0 28px 28px;box-shadow:0 5px 0 #d93a8a55,inset 0 -6px 0 #ffffff33}
+header.hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.9;
+ background:radial-gradient(circle,#fff 0 1.6px,transparent 2.4px) 0 0/26px 26px,radial-gradient(circle,#fff7 0 1px,transparent 1.8px) 13px 13px/26px 26px;
+ -webkit-mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)}
+header.hero::after{content:"";position:absolute;right:38%;top:8px;width:16px;height:16px;background:#fff;
+ clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 4px #fff);animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{transform:scale(.4) rotate(45deg);opacity:.5}}
+header.hero h1{position:relative;font-family:"Mochiy Pop One","Zen Maru Gothic",sans-serif;font-weight:400;color:#fff;letter-spacing:.02em;line-height:1;
+ font-size:clamp(24px,6.4vw,40px);padding-top:.32em;display:flex;align-items:baseline;gap:.25em}
+header.hero h1 span{-webkit-text-stroke:.16em #d6207f;paint-order:stroke fill;text-shadow:0 .09em 0 #8a1257}
+header.hero h1 .t2{color:#9cecff;-webkit-text-stroke-color:#2f63d6;text-shadow:0 .09em 0 #1b3b8c;font-size:.82em}
+header.hero .crown{position:absolute;left:1.05em;top:-.02em;width:1.1em;height:.66em;transform:rotate(-12deg);filter:drop-shadow(0 2px 0 #b06a00)}
+header.hero .tab{background:#fff;color:#d6207f;border:3px solid #fff;box-shadow:0 3px 0 #b8287088}
+header.hero .tab[aria-pressed=true]{background:#ffd94a;border-color:#ffd94a;color:#7a2a00;box-shadow:0 3px 0 #c98500}
+@media(max-width:420px){header.hero h1{font-size:22px}header.hero::after{display:none}}
+@media(prefers-reduced-motion:reduce){header.hero::after{animation:none}}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:center}
+.spick{position:relative;touch-action:none;cursor:crosshair;border-radius:12px;overflow:hidden;line-height:0}.spick img{width:100%;display:block}
+#sdot{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border:4px solid var(--sun);border-radius:50%;box-shadow:0 0 0 3px #0006;pointer-events:none}
+.sside{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--sub)}.zbox.sz{width:100%;height:auto}
+@media(max-width:480px){.sgrid{grid-template-columns:1fr}.zbox.sz{width:55%}}
+
+/* スタートがめん: にじと おかしの そら */
+.card.start{background:radial-gradient(circle,light-dark(#ffffffcc,#ffffff14) 0 1.5px,transparent 2.2px) 0 0/22px 22px,
+ linear-gradient(180deg,light-dark(#ffe3f2,#3b1d4d) 0%,light-dark(#f4e9ff,#2c1840) 55%,light-dark(#fff6fb,#341b44) 100%);
+ border:4px solid light-dark(#fff,#53306a);gap:4px}
+.scene{width:100%;max-width:440px;height:clamp(100px,22dvh,200px);margin:0 auto;flex:none;overflow:visible}
+.fl{animation:fl 3.2s ease-in-out infinite;transform-box:fill-box}.f2{animation-delay:-1s;animation-duration:3.8s}.f3{animation-delay:-2s;animation-duration:2.8s}
+@keyframes fl{50%{translate:0 -6px}}
+.stitle{font-family:"Mochiy Pop One","Zen Maru Gothic",sans-serif;font-weight:400;color:#fff;font-size:clamp(24px,6vw,36px);
+ -webkit-text-stroke:.16em #d6207f;paint-order:stroke fill;text-shadow:0 .09em 0 #8a1257;margin:4px 0 6px}
+.card.start>p:not(.q):not(.sub){background:light-dark(#ffffffb3,#00000033);border-radius:16px;padding:8px 14px;margin:4px auto;max-width:520px}
+@media(prefers-reduced-motion:reduce){.fl{animation:none}}
+@media(max-height:720px){.scene{height:clamp(80px,17dvh,130px)}.card.start>p:not(.q):not(.sub){font-size:14px;padding:6px 12px}.set{margin:6px 0}.big-btn{margin-top:8px;font-size:24px;padding:10px 44px}.stitle{margin:0 0 2px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1><svg class="crown" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 8l8 6 9-12 9 12 8-6-3 15H6z" fill="#ffd94a" stroke="#c98500" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="16" r="3" fill="#ff5ca8"/><circle cx="11" cy="18" r="2" fill="#7fe3ff"/><circle cx="29" cy="18" r="2" fill="#7fe3ff"/></svg><span class="t1">ティニピン</span><span class="t2">クイズ</span></h1>
+  <nav class="tabs" aria-label="モード">
+    <button class="tab" data-mode="feat" aria-pressed="true">クイズ</button>
+    <button class="tab" data-mode="book" aria-pressed="false">ずかん</button>
+  </nav>
+</header>
+<main id="main"></main>
+<p class="note">ずかんに いれた しゃしんは、この けいたい(ブラウザ)の なかだけに ほぞんされます。ほかの ひとには みえません。<br>キャラクターの とくちょうは キッズステーションの こうしきサイトと <a href="https://ja.wikipedia.org/wiki/%E3%82%AD%E3%83%A3%E3%83%83%E3%83%81!%E3%83%86%E3%82%A3%E3%83%8B%E3%83%94%E3%83%B3">Wikipedia「キャッチ!ティニピン」</a>を もとに まとめました。「いない ティニピン」は クイズ用に つくった なまえです。しゃしんは「ずかん」から いれてください。おもちゃや えほんを とった しゃしんや、じぶんで ほぞんした がぞうが つかえます(この ページの なかだけで つかわれます)。</p>
+</div>
+<div class="crop" id="crop" hidden role="dialog" aria-label="がぞうを きりとる"><div class="cin">
+<p class="ct"><b id="cname"></b>の ところに わくを あわせてね</p>
+<div class="cstage"><img id="cimg" alt="えらんだ がぞう"><div id="cbox" class="cbox"></div></div>
+<label class="cs">おおきさ <input type="range" id="csize" min="10" max="100" value="80"></label>
+<p class="ch">わくの なかが、ずかんと クイズの しゃしんに なるよ。なまえの もじは いれないでね。</p>
+<div class="cbtn"><button class="chip" data-ccancel>やめる</button><button class="next" data-cok>これで いれる</button></div></div></div>
+<div class="crop" id="spot" hidden role="dialog" aria-label="ヒントの ばしょを えらぶ"><div class="cin">
+<p class="ct"><b id="sname"></b>の いちばん とくちょうの ある ところを タップしてね</p>
+<div class="sgrid"><div class="spick"><img id="simg" alt=""><i id="sdot"></i></div><div class="sside"><span>クイズでの みえかた</span><div class="zbox sz"><img id="sprev" class="zoom" alt=""></div></div></div>
+<div class="cbtn"><button class="chip" data-scancel>やめる</button><button class="next" data-sok>これで きめる</button></div></div></div>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="pfile" accept="image/*" hidden>
+<script>
+{
+const G={r:'ロイヤル',l:'レジェンド',v:'わるもの',n:'ふつう',j:'ほうせき',k:'かぎ',d:'デザート'};
+const C=[
+['hachu','ハチュピン','r',['「あい」の ティニピン','ローミーの いちばんの なかよしで、いつも そばで ささえてくれる','きづかいじょうずで、みんなを まとめる かわいい リーダー','おかしづくりは ちょっと へたっぴ','あいの ハンドベルを もっている(シンボルは ハートと いちごケーキ)','ローミーを プリンセス・ハートや プリンセス・ベリーハートに へんしんさせる']],
+['baro','バロピン','r',['「まごころ」の ティニピン','めがねを かけている','まじめで じかんを まもる','ローミーを プリンセス・クラウディアに へんしんさせる']],
+['aza','アザピン','r',['「ゆうき」の ティニピン','あつい こころで まず うごく','ローミーを プリンセス・スターに へんしんさせる']],
+['chacha','チャチャピン','r',['「きぼう」の ティニピン','おちついていて まえむき','ローミーを プリンセス・クローバーに へんしんさせる']],
+['lala','ララピン','r',['「よろこび」の ティニピン','あかるくて うたが だいすき(でも ちょっと おんち)','ローミーを プリンセス・メロディに へんしんさせる']],
+['happ','ハッピン','r',['「しあわせ」の ティニピン','きもちが ゆたか','ムゲの みを たべて わるい すがたに なったことが ある','ローミーを プリンセス・サンシャインに へんしんさせる']],
+['coco','ココピン','r',['「まことの こころ」の ティニピン','どうぶつと おはなしが できる','やさしいけど ちょっと ドジ','エメラルドの プリンセスに へんしんさせる']],
+['nico','ニコピン','r',['「えがお」の ティニピン','クラッカーで まほうを だす','げんきで ちょっと ツンデレ','ルビーの プリンセスに へんしんさせる']],
+['mako','マコピン','r',['「しんじる きもち」の ティニピン','かさで かぜの まほうを つかう','すなおで たべるのが だいすき','サファイアの プリンセスに へんしんさせる']],
+['wawa','ワワピン','r',['「へいわ」の ティニピン','ゆきに かんけいが ある','おだやかで おちついている','プリンセス・クリスタルに へんしんさせる']],
+['nene','ネネピン','r',['「じょうねつ」の ティニピン','やる気 いっぱい','プリンセス・ソラリスに へんしんさせる']],
+['soso','ソソピン','r',['「すなおな きもち」の ティニピン','きもちを そのまま つたえる','プリンセス・グロリアに へんしんさせる']],
+['sharin','シャリンピン','r',['「ポジティブ」の ティニピン。いつも にこにこ げんき','みため:みずいろの かみに きいろい ハートの かざり','おもいやりが あって、はなしを きくのが じょうず','アイスクリームコーンの ぼうしと、アイスの ようせいたちを もっている','まほう:まえむきの シャーベット','コーリピンの しんゆう','プリンセス・シャベティナに へんしんさせる']],
+['powan','ポワンピン','r',['だれにでも やさしい、じゅんすいな こころの ティニピン','みため:ピンクと にじいろの わたあめみたいな かみ','「わるい ひとなんて いないよ〜」って しんじちゃう','おやつが だいすきで、いい においに すぐ きづく','わたあめの つぼと スティックを もっている','プリンセス・スイートフロスに へんしんさせる']],
+['puyon','プヨンピン','r',['げんき いっぱいで じっと していられない ティニピン','みため:むらさきの かみに、あかい ゼリーの かざり','なんでも いちばんに やってみたい! でも うっかりやさん','ひもつきボールを もっている(シンボルは ゼリー)','まほう:たのしい ゼリーボール','プリンピンの しんゆう','プリンセス・ゼリスティンに へんしんさせる']],
+['lucky','ラッキーピン','l',['「こううん(ラッキー)」の レジェンドティニピン','はこの なかに すんでいる','おしゃべりで しりたがり','プリンセス・トワイライトに へんしんさせる']],
+['supa','スパピン','l',['すっぱい さわやかさの レジェンドティニピン','みため:きいろい ながい かみに オレンジの かざりと ティアラ','きりっと しっかりもので、ちょっぴり おすまし','アマピンと だいの なかよしで、デザートタウンを まもる','さわやかな まほうの つえを もっている']],
+['ama','アマピン','l',['とろけるような あまさの レジェンドティニピン','みため:しろい ながい かみに あかい ハートの かざりと かんむり','やさしくて おっとり、いつも ニコニコ','スパピンと だいの なかよしで、デザートタウンを まもる','あま〜い まほうの つえを もっている']],
+['waru','ワルピン','v',['ハッピンが わるい すがたに なったもの','いたずらが だいすき','みんなを ローミーの てきに しちゃう']],
+['ego','エゴピン','v',['「じぶんかって」の ティニピン','ジェニーに あやつられていた']],
+['dahe','ダヘピン','v',['くろい しんじゅに かんけいが ある','ジェニーが だいすきで つくす','あとで なかまに なる']],
+['kamen','かめんピン','v',['にっこりした おめんを つけている','かぎを もっている','なぞに つつまれている']],
+['puku','プクピン','v',['「わくわく」の ティニピン','みため:あかい まるい おだんごの かみに、にじいろの まえがみ','いたずらで みんなを びっくりさせるのが だいすき','ガムが でてくる いれものを もっている','まほう:ふうせんガムで びゅーんと とんだり、からだを ふくらませたり','ことばの おわりに「プク」','あとで なかまに なる']],
+['kiki','キキピン','n',['まほう:ひとを いたずらっこに しちゃう','おっちょこちょいで にぎやか','1きの 1わで でてきた']],
+['cham','チャムピン','n',['まほう:ひとを ぶりっこに しちゃう','かわいい かおや しぐさが とくい']],
+['terere','テレレピン','n',['はずかしがりやで、みられると かおが まっかに なる','まほう:ひとを はずかしがりやに しちゃう']],
+['win','ウインピン','n',['しょうぶが だいすき','きまらないと きが すまない','まほう:ひとを きそわせちゃう']],
+['poka','ポカピン','n',['うっかりやさん','もっている けしゴムで きおくを けしちゃう']],
+['marge','マージピン','n',['「そうぞう」の ティニピン','まほう:ほしい ものの まぼろしを みせる']],
+['poro','ポロピン','n',['「かなしみ」の ティニピン','なみだを さそう まほう','いちばん おいしい なみだいろドロップを さがしている']],
+['dara','ダラピン','n',['めんどうくさがりや','にげるのも めんどうくさい','でも おいしい ものの ためなら がんばる']],
+['mane','マネピン','n',['ものまねが だいすき','かしゅの ヘイジューの だいファン']],
+['naru','ナルピン','n',['じぶんの ことが だいすき','まほう:ひとを おしゃれに、じぶん だいすきに しちゃう']],
+['biku','ビクピン','n',['びっくりさせるのが すき','でも ほんとうは とっても こわがり']],
+['jela','ジェラピン','n',['「しっと」の ティニピン','じぶんだけを すきで いてほしい やきもちやき']],
+['stamp','スタンピン','n',['やさしくて おだやか','いい ことを した ひとに スタンプを おしてくれる','トラブルを おこさない めずらしい こ']],
+['pera','ペラピン','n',['ひみつを ばらすのが だいすき','おしゃべり']],
+['hoshi','ホシピン','n',['よくばり','とくに おかしに めがない']],
+['oko','オコピン','n',['「いかり」の ティニピン','ふだんは かわいくて やさしいけど、おこると とまらない','ねつを ふきだす']],
+['iya','イヤピン','n',['なにを いわれても「イヤ!」','キャッチされるのも イヤ!']],
+['cue','キューピン','n',['「ひとめぼれ」の ティニピン','やを うって あいを つなぐ','やんちゃ']],
+['gata','ガタピン','n',['さむいのが だいすき','がっこうの ふるい れいぞうこが おうち','ヒエピンと なかよし']],
+['picto','ピクトピン','n',['おえかきが とくいな げいじゅつか','えを ほめられると ごきげん']],
+['power','パワーピン','n',['ちからもち','きんにくが じまん','トレーニングが すき']],
+['sakasa','サカサピン','n',['さかさまが だいすき','ひとを さかだちに しちゃう']],
+['mach','マッハピン','n',['はやいのが だいすき','うさぎと おいかけっこ']],
+['bebi','ベビピン','n',['あかるくて じゅんすいな あかちゃん','おもいどおりに ならないと ないちゃう','まほう:ひとを あかちゃんに しちゃう']],
+['sleep','スリーピン','n',['「ゆめグミ」が だいすき','ねむらせて ゆめを そうじきで すいとる']],
+['peta','ペタピン','n',['なんでも くっつける まほう','けんかが だいきらい']],
+['curi','キュリピン','n',['「こうきしん」の ティニピン','なんでも しりたい','まほう:なんでも おおきく しちゃう']],
+['toy','トイピン','n',['オモチャが だいすき','なんでも オモチャに かえちゃう']],
+['bake','バケピン','n',['ほかの ひとに ばけることが できる']],
+['fura','フラピン','n',['おはなが だいすき','はなを きずつける ひとは ゆるさない','まほう:ひとを おはなに しちゃう']],
+['nora','ノラピン&ノリピン','n',['あそぶのが だいすきな おにいちゃんと、あかちゃんの おとうと','ふたりで ひとくみ']],
+['buru','ブルピン','n',['ゆううつに させる ティニピン','ラッパの おとで ためいきが でちゃう','がんばりや']],
+['gari','ガリピン','n',['べんきょうが だいすき','ノートと おおきな えんぴつと つくえを もちあるく']],
+['hie','ヒエピン','n',['ゆきや こおりを あやつる','ゆきだるまや こおりの ちょうこくが とくい','ガタピンと なかよし']],
+['biriri','ビリリピン','n',['いなずまを だす','からだに でんきを まとう','テレビの なかにも はいれる']],
+['arrow','アローピン','n',['ひとりが だいすき','つりが すき','クジラの なかで くらしていた']],
+['kocho','コチョピン','j',['くすぐるのが だいすき','やんちゃで はつらつ']],
+['meso','メソピン','j',['かわいくて なきむし','いつも おおげさ','まほう:ひとを けびょうに しちゃう']],
+['kanae','カナエピン','j',['ねがいごとを かなえてくれる','ほうせきティニピンの なかでも とっても つよい']],
+['fuwa','フワピン','j',['「なぐさめ」の ティニピン','しんせつで あたたかい こころ','ココピンと なかよし']],
+['kakure','カクレピン','j',['シャイで こわがり','かくれんぼの たつじん']],
+['sassa','サッサピン','j',['おそうじと せいりせいとんが だいすき','きたないのが がまん できない']],
+['cook','クックピン','j',['りょうりが だいすきな てんさい りょうりにん','ごきげんな ときは はなうた']],
+['knit','ニットピン','j',['あみものが だいすき','けいとで つつんでくれる']],
+['memo','メモピン','j',['かいた ことが ほんとうに なる まほうの メモちょう','いたずらごころ いっぱい']],
+['hime','ヒメピン','j',['おひめさまのように ふるまう ゆうがな こ','じぶんだけの おうこくを つくろうとした']],
+['pair','ペアピン','j',['なんでも 2つに しちゃう','さみしがりや','ハチュピンを ふたりに した']],
+['age','アゲピン','j',['たんじょうびの こに プレゼントを あげるのが だいすき']],
+['horu','ホルピン','j',['ちょうこくを つくるのが すき','「そうぞうりょく」の ティニピン']],
+['ballet','バレエピン','j',['バレエが だいすき','バレリーナが モチーフ']],
+['wonder','ワンダーピン','j',['こまっている ひとを みると がまん できない','ねっけつで じしん たっぷり']],
+['sekka','セッカピン','k',['パイロットが モチーフ','せなかの ジェットで そらを とぶ']],
+['mogu','モグピン','k',['メイドさんが モチーフ','おいしい ものを いっしょに たべる']],
+['hot','ホットピン','k',['しょうぼうしが モチーフ','しょうかきで ひを けしたり、そらを とんだり']],
+['pipo','ピーポーピン','k',['おいしゃさんが モチーフ','びょうきの ひとや ティニピンを なおす']],
+['nurse','ナースピン','k',['ピーポーピンの おとも','ピンク・きいろ・みどり・あおの 4にん']],
+['cheer','チアピン','k',['チアリーダーが モチーフ','がんばる ひとを おうえんする']],
+['naosu','ナオスピン','k',['かぎティニピン(3き 8わ)','なまえの いみ:「なおす」']],
+['chie','チエピン','k',['かぎティニピン(3き 9わ)','なまえの いみ:「ちえ」']],
+['osha','オシャピン','k',['かぎティニピン(3き 11わ)','かんこくの なまえは「ファッション」']],
+['stop','ストッピン','k',['かぎティニピン(3き 12わ)','なまえの いみ:「ストップ」']],
+['pochan','ポチャンピン','k',['かぎティニピン(3き 14わ)','なまえの いみ:みずに「ぽちゃん」']],
+['aso','アソピン','k',['かぎティニピン(3き 15わ)','かんこくの なまえは「パーティー」']],
+['choki','チョキピン','k',['かぎティニピン(3き 16わ)','かんこくの なまえは「かざる」']],
+['sune','スネピン','k',['かぎティニピン(3き 18わ)','なまえの いみ:「すねる」']],
+['uta','ウタピン','k',['かぎティニピン(3き 20わ)','なまえの いみ:「うた」']],
+['kurun','クルンピン','k',['かぎティニピン(3き 22わ)','なまえの いみ:「くるん」と まわる']],
+['candy','キャンディピン','d',['あいての いいところを みつけて ほめちゃう ティニピン','みため:ピンクの しましまの かみに きいろい リボン','あかるくて ポジティブ','キャンディバスケットを もっている','まほう:やさしい ことばで、つい ほめことばが でちゃう','ことばの おわりに「キャンディ」','デザートティニピン(4き 2わ)']],
+['meren','メレンピン','d',['かざりつけが だいすきな ティニピン','みため:しろい ふわふわの かみに ピンクの ふく','ふわっと じゅんすいだけど こだわりやさん','あわだてきを もっている','まほう:ふわふわの メレンゲで なんでも すてきに かざる','ことばの おわりに「メレ」']],
+['sand','サンドピン','d',['サンドクッキーの ティニピン','みため:ちゃいろの かみに、サンドクッキーみたいな おだんご','なんでも クリームを はさんで くっつけたがる','「すきま」を うめたくなっちゃう','クリームを ぬる へらを もっている','ことばの おわりに「サンド」']],
+['dona','ドーナピン','d',['まんまるの あなを あけちゃう ティニピン','みため:ピンクの かみに、ドーナツみたいな おだんご','ちょっぴり いたずらずきな、かわいい いもうとみたいな こ','ドーナツリングを もっている','ことばの おわりに「ドナ」','デザートティニピン(4き 6わ)']],
+['waffle','ワッフルピン','d',['なんでも ぺたんこに しちゃう ティニピン','みため:あかと きいろの かみに、ワッフルの かざり','じっと しているのが にがて。くちぐせは「はやく! いますぐ!」','シンバルを もっている','ことばの おわりに「ワフ」','デザートティニピン(4き 7わ)']],
+['rori','ローリピン','d',['ともだちが だいすきな、くるくるの ティニピン','みため:みずいろと きいろの くるくる かみに、みずたまの ふく','ちょっと おっちょこちょいだけど、やさしい','かざぐるまを もっている','まほう:なんでも くるくる まわしちゃう','ことばの おわりに「ローリ」']],
+['maca','マカピン','d',['いろを かえるのが だいすきな ティニピン','みため:しろい ながい みみに、マカロンの おだんご','おもいつきで うごいちゃうけど、いつも ニコニコ げんき','クリームを しぼる ふくろを もっている','まほう:あいての いろを すきな いろに かえる','ことばの おわりに「マカ」']],
+['panke','パンケーピン','d',['つみかさねて できあがると うれしい「たっせいかん」の ティニピン','みため:パンケーキの ぼうしに、あかい まるい めがね','みんなを よく てつだう、ぽかぽか やさしい こ','まほうの フライパンを もっている','まほう:なんでも つみあげちゃう','ことばの おわりに「パンケ」']],
+['kaama','カァピン&マァピン','d',['げんきで こうきしん いっぱいの、いたずらずきな ふたごの ティニピン','みため:ピンクの かみの こと、みずいろの かみの こ。あたまに ほし','どこへ いっても ぴったり くっついて、ふたりで ワイワイ','ベビーカーと カップケーキの バスケット','まほう:あいてが あかちゃんみたいに なっちゃう']],
+['yogu','ヨグピン','d',['みんなを ねむらせちゃう「やすらぎ」の ティニピン','みため:クリームいろの ぼうしで、おおきな きの スプーン','おもいやり いっぱいの こ','ヨーグルトひつじ 2ひき(ラズベリーと ブルーベリー)と いっしょ','まほう:スプーンと ひつじたちで ふわ〜っと ねむらせる']],
+['kori','コーリピン','d',['ゆきが だいすきな、ゆきの けっしょうの ティニピン','みため:ピンクと クリームいろの かみに、ゆきの けっしょうの かざり','こおりの おひめさまみたいだけど、ほんとうは こころが あったかい','もちもち ゆきぞりに のっている','まほう:そらから ゆきを ふらせる','シャリンピンの しんゆう']],
+['pudding','プリンピン','d',['あかるくて ノリが いい、ゆかいな ティニピン','みため:きいろい プリンの かみに チョコと さくらんぼ','たのしい おんがくを きくと からだが うずうず','プリンの びんを もっている','まほう:みんなを おもわず おどりたく させちゃう','プヨンピンの しんゆう']],
+['maro','マロピン','d',['こまっている ひとを ほっとけない ふわふわの ティニピン','みため:しろくて、みずいろ・きいろ・むらさきの かみ','みんなを たすけたい とっても やさしい こ','マシュマロを もっている','まほう:さわった ものを ふわふわに かえちゃう']],
+['choco','チョコピン','d',['けんかしている ともだちを なかなおり させたくなる、なかよしの ティニピン','みため:チョコの ぼうしに ハートと ほしの かざり、あかい かみ','やさしくて げんき いっぱい','まほう:だれにでも チョコの ぼうしを かぶせて、なかよしに しちゃう']]
+].map(([id,n,g,h])=>({id,n,g,h}));
+const LOOK={"hachu": "ピンクで、ハートの かざりの ついた ながい みみ", "baro": "みずいろで、まるい めがねと あおい リボン", "aza": "きいろくて、ほしの かざり", "chacha": "きみどりいろで、クローバーの はっぱの かみ", "lala": "うすむらさきで、うさぎみたいな ながい みみ", "happ": "しろい かおに あかと ピンクの かみ", "mane": "オレンジと きいろの とがった かみ", "naru": "きいろい ふわふわの ながい かみ", "biku": "こい むらさきの フードを かぶっている", "jela": "むらさきの かみで、てに なにかを もっている", "stamp": "クリームいろで、あかい スタンプを もっている", "pera": "みずいろで、きいろい めがねと メガホン", "hoshi": "オレンジいろで、かごを もっている", "oko": "はいいろの からだに、あたまに あかい ほのおの かみ", "bebi": "ほこうきに のっている あかちゃん", "sleep": "あかい ナイトキャップを かぶっている", "peta": "みどりと きいろの かみで、のりを もっている", "curi": "あかい まるい かみで、むしめがねを もっている", "toy": "みずいろで、オレンジいろの ぼうし", "bake": "ピンクの マスクを つけている", "fura": "みどりの はっぱの ぼうしで、あかい はなを もっている", "nora": "きいろと あおの みみで、ピンクの かみ", "kiki": "みずいろの ぐるぐる かみで、ペロペロキャンディを もっている", "cham": "オレンジいろの リボンを つけている", "terere": "むらさきの かみに きいろい はな、にんじんを もっている", "win": "ピンクの かみに ヘアバンド", "poka": "クリームいろで、きいろい はねた かみ", "marge": "ミントいろで、シルクハットを もっている", "poro": "みどりいろで、おおきな つりざおの ような ぼうを もっている", "dara": "こい あおの かみで、ねむそうな かお", "iya": "みずいろで、ピンクの かみ。✕の ふだを もっている", "cue": "きいろい かみで、ゆみを もっている", "waru": "あかと きいろの フードに ハンマー", "gata": "しろっぽい みずいろで、アイスを もっている", "picto": "あおい ベレーぼうで、ふでを もっている", "power": "ピンクの とがった かみで、ちからこぶ", "sakasa": "みずいろの ぐるぐる かみに あかい ふく", "mach": "きいろと みずいろで、のりものに のっている", "buru": "ミントいろの たれた みみで、ラッパを もっている", "gari": "むらさきで、はかせの ぼうしと めがね", "hie": "みずいろで、とがった みみ", "biriri": "あおと きいろで、いなずまの かざり", "arrow": "あおい ぼうしに オレンジの ながい かみ、つりざお", "ego": "くろと ピンクの かみ", "coco": "きいろい ながい かみに みどりの かざり", "nico": "むらさきの くるくる かみ", "mako": "みずいろで、あおい おだんごの かみ", "kocho": "きみどりで、はねの せんすを もっている", "meso": "あかい かみで、なきそうな かお", "kanae": "ミントいろの ながい かみに、まほうの ランプ", "fuwa": "きみどりの ふわふわ かみ", "kakure": "こい あおの かみ", "sassa": "オレンジいろの かみで、ほうきを もっている", "cook": "あかと しろの かみの コックさん", "knit": "クリームいろの かみに あおい かざり", "dahe": "こい むらさきの かみに くろい しんじゅ", "memo": "クリームいろと ピンクの かみで、メモちょうを もっている", "hime": "きいろい かみに ティアラ", "pair": "みずいろの かみに あおい かざり", "age": "あかい かみで、プレゼントを もっている", "horu": "みずいろで、ちょうこくの どうぐを もっている", "ballet": "ピンクの バレリーナ", "wonder": "あかと きいろの かみに マント", "wawa": "みずいろの みつあみで、ゆきだるまを もっている", "nene": "あかい かみに ほしの かざり", "soso": "しろくて、きいろい ながい みみ", "lucky": "むらさきの ながい かみに ティアラと つえ", "sekka": "あおい ゴーグルの パイロット", "mogu": "きみどりと きいろの かみに あかい リボン", "hot": "あかい しょうぼうの ぼうし", "pipo": "ピンクの かみに おいしゃさんの かがみ", "cheer": "きいろと あかの かみに ポンポン", "naosu": "オレンジの ぼうしで、スパナを もっている", "chie": "あおい まほうつかいの ぼうしと めがね", "osha": "あかい かみに サングラス", "stop": "あおい おまわりさんの ぼうし", "pochan": "ピンクの にんぎょ", "aso": "むらさきの かみに ほしの めがね", "choki": "にじいろの カラフルな かみ", "sune": "ピンクの かみに あめを もっている", "uta": "むらさきの かみで、ギターを もっている", "kurun": "みずいろの かみに あおい かざり"};
+for(const c of C)if(LOOK[c.id]&&!c.h.some(h=>h.startsWith('みため:')))c.h.splice(1,0,'みため:'+LOOK[c.id]);
+// せいぞろいポスター(2560x1108)の マスの まんなか x と なまえラベルの うえ y
+const CELLS=[["hachu",394,164],["baro",547,164],["aza",699,164],["chacha",852,164],["lala",1004,164],["happ",1157,164],["mane",89,340],["naru",242,340],["biku",394,340],["jela",547,340],["stamp",699,340],["pera",852,340],["hoshi",1004,340],["oko",1157,340],["bebi",89,517],["sleep",242,517],["peta",394,517],["curi",547,517],["toy",699,517],["bake",852,517],["fura",1004,517],["nora",1157,517],["kiki",1399,164],["cham",1551,164],["terere",1704,164],["win",1856,164],["poka",2008,164],["marge",2160,164],["poro",2313,164],["dara",2465,164],["iya",1399,340],["cue",1551,340],["waru",1704,340],["gata",1856,340],["picto",2008,340],["power",2160,340],["sakasa",2313,340],["mach",2465,340],["buru",1551,517],["gari",1704,517],["hie",1856,517],["biriri",2008,517],["arrow",2160,517],["ego",2313,517],["coco",547,705],["nico",699,705],["mako",852,705],["kocho",89,882],["meso",242,882],["kanae",394,882],["fuwa",547,882],["kakure",699,882],["sassa",852,882],["cook",1004,882],["knit",1157,882],["dahe",89,1059],["memo",242,1059],["hime",394,1059],["pair",547,1059],["age",699,1059],["horu",852,1059],["ballet",1004,1059],["wonder",1157,1059],["wawa",1704,705],["nene",1856,705],["soso",2008,705],["lucky",2160,705],["sekka",1551,882],["mogu",1704,882],["hot",1856,882],["pipo",2008,882],["cheer",2160,882],["naosu",2313,882],["chie",2465,882],["osha",1399,1059],["stop",1551,1059],["pochan",1704,1059],["aso",1856,1059],["choki",2008,1059],["sune",2160,1059],["uta",2313,1059],["kurun",2465,1059]];
+const FAKE=['モフピン','キラリピン','ルンルンピン','ニャンピン','ポッピン','ソラピン','ユメピン','ピカピン','ニジピン','パタピン','コロピン','ルナピン','ベルピン','モモピン','チュチュピン','ピヨピン','ミントピン','リボピン','ポムピン','トコピン','フリルピン','スヤピン','ポンポンピン','ゴロピン','マリピン','ルルピン','ネムピン','ツンピン','ピチピン','ホイップピン','ラテピン','クッキーピン','ゼリーピン','カミナリピン','ホタルピン','ハモピン','モクモクピン','シャボンピン','ツララピン','ドキドキピン'];
+const by=Object.fromEntries(C.map(c=>[c.id,c]));
+const pics={};let db=null,assets=null,mode='feat',filt='all';
+const urlCache={};const blobUrl=id=>urlCache[id]||'';
+const WEB=(()=>{
+  let dbp=null,listener=null;
+  const open=()=>dbp||(dbp=new Promise((ok,ng)=>{const r=indexedDB.open('tp-quiz',1);r.onupgradeneeded=()=>{r.result.createObjectStore('blobs');r.result.createObjectStore('pics')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}));
+  const tx=async(store,mode,fn)=>{const d=await open();return new Promise((ok,ng)=>{const t=d.transaction(store,mode),st=t.objectStore(store),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)})};
+  const all=async()=>{const d=await open();return new Promise((ok,ng)=>{const out=[],t=d.transaction('pics'),c=t.objectStore('pics').openCursor();c.onsuccess=()=>{const k=c.result;if(k){out.push([k.key,k.value]);k.continue()}else ok(out)};c.onerror=()=>ng(c.error)})};
+  const notify=async()=>{if(!listener)return;const rows=await all();
+    for(const [,v] of rows)if(v&&v.asset&&!urlCache[v.asset]){const b=await tx('blobs','readonly',st=>st.get(v.asset));if(b)urlCache[v.asset]=URL.createObjectURL(b)}
+    listener({docs:rows.map(([id,v])=>({id,data:()=>v}))})};
+  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  return {open,
+    assets:{upload:async b=>{const id=newId();await tx('blobs','readwrite',st=>st.put(b,id));urlCache[id]=URL.createObjectURL(b);return {id}},
+      delete:async id=>{await tx('blobs','readwrite',st=>st.delete(id));if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id]}}},
+    db:{doc:path=>{const id=path.split('/')[1];return {
+      set:async v=>{await tx('pics','readwrite',st=>st.put(v,id));notify()},
+      update:async v=>{const cur=await tx('pics','readonly',st=>st.get(id))||{};await tx('pics','readwrite',st=>st.put(Object.assign(cur,v),id));notify()},
+      delete:async()=>{await tx('pics','readwrite',st=>st.delete(id));notify()},
+      get:async()=>{const v=await tx('pics','readonly',st=>st.get(id));return {exists:!!v,data:()=>v}}}},
+      collection:()=>({onSnapshot:(cb,err)=>{listener=cb;notify().catch(e=>err&&err(e));return ()=>{listener=null}}})}};
+})();
+const main=document.getElementById('main'),file=document.getElementById('file');
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const STAR='<svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>';
+let game=null,tick=null;
+let fakeOn=true,speed=5;try{fakeOn=localStorage.getItem('tp-fake')!=='0';speed=+localStorage.getItem('tp-speed')||5}catch(e){}
+const SPEEDS=[[8,'ゆっくり'],[5,'ふつう'],[3,'はやい']];
+const best=()=>{try{return +localStorage.getItem('tp-best-'+speed)||0}catch(e){return 0}};
+const fakes=n=>shuf(FAKE).slice(0,n).map(f=>({id:'fake:'+f,n:f,fake:true}));
+function options(ans){
+  const same=shuf(C.filter(c=>c.id!==ans.id&&c.g===ans.g)),other=shuf(C.filter(c=>c.id!==ans.id&&c.g!==ans.g));
+  const nReal=fakeOn?2:3,pool=[...same.slice(0,fakeOn?1:2),...other].slice(0,nReal);
+  return shuf([ans,...pool,...(fakeOn?fakes(1):[])]);
+}
+// ヒントの ならび: ふつうの ヒント → こたえに ちかい ヒント → みため → さいごに しゃしん
+const STRONG=/ことばの おわり|へんしんさせる|しんゆう|なかよし|ふたりで|モチーフ|なまえの いみ|かんこくの なまえ/;
+function steps(c){
+  const look=c.h.filter(h=>h.startsWith('みため:')),rest=c.h.filter(h=>!h.startsWith('みため:'));
+  const s=[...shuf(rest.filter(h=>!STRONG.test(h))),...shuf(rest.filter(h=>STRONG.test(h))),...look].map(t=>({t}));
+  if(pics[c.id]){const f=focus(c);s.push({img:pics[c.id].url,ox:f[0],oy:f[1]})}
+  return s;
+}
+// さいごの ヒントで アップに する ばしょ(%)。ずかんで えらんだ ばしょが あれば それを つかう
+const SPOTS=[[/めがね|マスク|サングラス|おめん|め |かお/,[50,45]],[/もっている|もって|ふで|ゆみ|ハンマー|つえ|ラッパ|ギター|ポンポン|スパナ|ほうき|かご|メガホン|キャンディ|プレゼント|ランプ|むしめがね|のり|スタンプ|ゆきだるま|アイス|にんじん|せんす|つりざお/,[70,64]],[/ぼうし|かみ|みみ|かざり|おだんご|ティアラ|かんむり|リボン|フード|ゴーグル|ほのお|はっぱ|ヘアバンド|ナイトキャップ|ベレー/,[50,20]]];
+function focus(c){
+  const p=pics[c.id];if(p&&p.fx!=null)return [p.fx,p.fy];
+  const look=(c.h.find(h=>h.startsWith('みため:'))||'').slice(4);let best=null,at=1e9;
+  for(const [re,pt] of SPOTS){const m=look.search(re);if(m>=0&&m<at){at=m;best=pt}}
+  return best||[50,28];
+}
+function stopTick(){if(tick){clearInterval(tick);tick=null}}
+function setup(){
+  stopTick();const b=best();
+  main.innerHTML=`<div class="card start"><svg class="scene" viewBox="0 0 360 170" role="img" aria-label="にじと おかしの そら">
+<defs><symbol id="hrt" viewBox="0 0 24 22"><path d="M12 21S1 14 1 7a5.5 5.5 0 0 1 11-1 5.5 5.5 0 0 1 11 1c0 7-11 14-11 14z"/></symbol>
+<symbol id="str" viewBox="0 0 24 24"><path d="M12 1l3 7.4 8 .6-6.1 5.2 1.9 7.8L12 17.8 5.2 22l1.9-7.8L1 9l8-.6z"/></symbol>
+<symbol id="cld" viewBox="0 0 100 40"><g fill="#fff"><circle cx="25" cy="26" r="14"/><circle cx="47" cy="18" r="18"/><circle cx="70" cy="25" r="14"/><rect x="18" y="24" width="60" height="16" rx="8"/></g></symbol></defs>
+<g fill="none" stroke-linecap="round" stroke-width="11"><path d="M44 170a136 136 0 0 1 272 0" stroke="#ff9fd0"/><path d="M56 170a124 124 0 0 1 248 0" stroke="#ffe27a"/><path d="M68 170a112 112 0 0 1 224 0" stroke="#a9ecff"/><path d="M80 170a100 100 0 0 1 200 0" stroke="#d3b5ff"/></g>
+<use href="#cld" x="10" y="122" width="110" height="44"/><use href="#cld" x="240" y="120" width="116" height="46"/>
+<g class="fl f1"><use href="#hrt" x="150" y="62" width="60" height="55" fill="#ff5ca8"/><path d="M164 76a8 8 0 0 1 9-5" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/></g>
+<g class="fl f2"><use href="#str" x="104" y="44" width="26" height="26" fill="#ffd94a"/></g>
+<g class="fl f3"><use href="#str" x="236" y="30" width="20" height="20" fill="#ffd94a"/></g>
+<g class="fl f2"><use href="#hrt" x="250" y="74" width="24" height="22" fill="#c46cff"/></g>
+<g class="fl f3"><use href="#hrt" x="86" y="90" width="20" height="18" fill="#7fd8ff"/></g>
+<g class="fl f1" transform="translate(28 70) rotate(-18)"><path d="M-14 0l-10-9v18zM14 0l10-9v18z" fill="#ff8cc6"/><circle r="14" fill="#ff5ca8"/><path d="M-10-10q10 6 20 20M-14 2q8 4 12 12M2-14q8 4 12 12" stroke="#fff" stroke-width="3" fill="none"/></g>
+<g class="fl f2" transform="translate(326 64)"><ellipse cy="-7" rx="18" ry="8" fill="#a9ecff"/><rect x="-17" y="-4" width="34" height="6" rx="3" fill="#fff6d8"/><ellipse cy="7" rx="18" ry="8" fill="#ffb3da"/></g>
+<g class="fl f3" transform="translate(196 18)"><circle r="3" fill="#fff"/><circle cx="-60" cy="22" r="2.5" fill="#fff"/><circle cx="-130" cy="8" r="2" fill="#fff"/><circle cx="110" cy="14" r="2.5" fill="#fff"/></g>
+</svg><p class="q stitle">ティニピン だれかな クイズ</p>
+  <p>ヒントが すこしずつ ふえていくよ。はやく こたえるほど てんすうが たかい! さいごの ヒントは しゃしんの アップ。</p>
+  <div class="set"><span>はやさ</span>${SPEEDS.map(([v,l])=>`<button class="chip" data-speed="${v}" aria-pressed="${speed===v}">${l}</button>`).join('')}</div>
+  <div class="set"><button class="chip" data-fake aria-pressed="${fakeOn}">いない ティニピンも まぜる</button></div>
+  ${b?`<p class="sub">この はやさの ハイスコア:${b}てん</p>`:''}
+  <button class="next big-btn" data-start>スタート!</button></div>`;
+}
+function start(){game={qs:shuf(C).slice(0,10),i:0,score:0,log:[]};draw()}
+function draw(){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t.dataset.mode===mode));
+  stopTick();document.body.dataset.mode=mode;
+  if(mode==='book')return book();
+  if(!game)return setup();
+  if(game.i>=game.qs.length)return finish();
+  const a=game.qs[game.i];Object.assign(game,{opts:options(a),st:steps(a),shown:1,t0:performance.now(),skip:0,done:false});
+  const T=(game.st.length-1)*speed+speed*1.5;game.T=T;
+  main.innerHTML=`<div class="bar"><span>${game.i+1} / ${game.qs.length} もんめ</span><span class="score">スコア <b id="sc">${game.score}</b></span></div>
+  <div class="card quiz"><div class="timer" aria-hidden="true"><i id="tb"></i></div>
+  <div class="qhead"><span class="tag">${esc(G[a.g])}ティニピン</span><b class="who">だれかな?</b><span class="sub2" id="hc"></span></div>
+  <div class="hwrap" id="hw"><ul class="hints" id="hl"></ul><div id="ph"></div></div>
+  <div class="foot" id="ft" aria-live="polite"><button class="more" data-more>ヒントを もっと</button></div>
+  <div class="opts">${game.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.n)}</button>`).join('')}</div></div>`;
+  renderHints();tick=setInterval(update,100);update();
+}
+function elapsed(){return (performance.now()-game.t0)/1000+game.skip}
+function renderHints(){
+  const st=game.st.slice(0,game.shown),hl=document.getElementById('hl'),ph=document.getElementById('ph');if(!hl)return;
+  hl.innerHTML=st.filter(s=>s.t).map((s,i,arr)=>`<li${i===arr.length-1&&!game.done?' class="pop"':''}>${esc(s.t)}</li>`).join('');
+  const im=st.find(s=>s.img);
+  if(im&&!ph.firstChild)ph.innerHTML=`<p class="last">さいごの ヒント!</p><div class="stage peek" id="stage"><div class="zbox"><img class="zoom" alt="ティニピンの しゃしんの いちぶ" style="transform-origin:${im.ox}% ${im.oy}%" src="${esc(im.img)}" onload="this.closest('.hwrap').scrollTop=1e5"></div></div>`;
+  document.getElementById('hc').textContent=`ヒント ${game.shown} / ${game.st.length}`;
+  const m=document.querySelector('[data-more]');if(m)m.hidden=game.done||game.shown>=game.st.length;
+  const hw=document.getElementById('hw');if(hw)requestAnimationFrame(()=>hw.scrollTop=hw.scrollHeight);
+}
+function update(){
+  if(!game||game.done)return;
+  const e=elapsed(),want=Math.min(game.st.length,1+Math.floor(e/speed));
+  if(want>game.shown){game.shown=want;renderHints()}
+  const tb=document.getElementById('tb');if(tb)tb.style.width=Math.max(0,100-100*e/game.T)+'%';
+  if(e>=game.T)answer(-1);
+}
+function pts(){return Math.round(10+90*Math.max(0,game.T-elapsed())/game.T)}
+function answer(k){
+  if(game.done)return;
+  const a=game.qs[game.i],pick=game.opts[k],ok=!!pick&&pick.id===a.id,p=ok?pts():0;
+  game.done=true;stopTick();game.score+=p;game.log.push({n:a.n,p});
+  game.shown=game.st.length;renderHints();
+  document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(game.opts[j].id===a.id)b.classList.add('ok');else if(j===k)b.classList.add('ng');if(game.opts[j].fake)b.classList.add('fk')});
+  const st=document.getElementById('stage');if(st)requestAnimationFrame(()=>st.classList.add('reveal'));
+  else if(pics[a.id])document.getElementById('ph').innerHTML=`<div class="stage reveal"><div class="zbox"><img class="zoom" alt="${esc(a.n)}" src="${esc(pics[a.id].url)}"></div></div>`;
+  const ft=document.getElementById('ft');ft.innerHTML='<p class="msg pop" id="msg"></p><button class="next" data-next></button>';
+  const m=document.getElementById('msg');
+  m.textContent=ok?`せいかい! +${p}てん`:k<0?`じかん ぎれ… こたえは ${a.n}`:pick.fake?`${pick.n}は いない ティニピンだよ! こたえは ${a.n}`:`ざんねん… こたえは ${a.n}`;
+  document.getElementById('sc').textContent=game.score;
+  ft.querySelector('[data-next]').textContent=game.i+1<game.qs.length?'つぎへ':'けっかを みる';
+  document.querySelector('[data-next]').focus({preventScroll:true});
+}
+function finish(){
+  const s=game.score,max=game.qs.length*100,b=best(),nb=s>b;
+  if(nb)try{localStorage.setItem('tp-best-'+speed,s)}catch(e){}
+  const r=s>=max*.8?'ティニピン はかせだね!':s>=max*.5?'すごい! もっと はやく こたえられるかな?':'なんども あそんで おぼえようね';
+  const stars=Math.round(5*s/max);
+  main.innerHTML=`<div class="card end"><p class="q">スコア</p><p class="big pop">${s}<small>てん</small></p>
+  <p class="stars" style="font-size:32px" aria-label="ほし ${stars}こ">${STAR.repeat(stars)||'&nbsp;'}</p>${nb?'<p class="nb">ハイスコア こうしん!</p>':''}<p class="q" style="font-size:22px">${r}</p>
+  <ul class="log">${game.log.map(l=>`<li><span>${esc(l.n)}</span><b>${l.p?l.p+'てん':'—'}</b></li>`).join('')}</ul>
+  <button class="next" data-again>もういちど</button></div>`;
+}
+function book(){
+  const list=C.filter(c=>filt==='all'||(filt==='nopic'?!pics[c.id]:c.g===filt));const missing=C.filter(c=>!pics[c.id]).length;const have=C.filter(c=>pics[c.id]).length;
+  const can=!!assets;
+  main.innerHTML=`<div class="bar"><span>ずかん(${C.length}ひき・しゃしん ${have})</span></div>
+  <div class="filters">${[['all','ぜんぶ'],['nopic',`しゃしん なし(${missing})`],...Object.entries(G)].map(([k,v])=>`<button data-f="${k}" aria-pressed="${filt===k}">${v}</button>`).join('')}</div>
+  <div class="help"><b>しゃしんの いれかた</b><ol><li>「しゃしん なし」を おして、まだ しゃしんが ない キャラを だす</li><li>キャラの「しゃしん」ボタンを おして、スクショや しゃしんを えらぶ</li><li>でてきた わくを キャラの ところに うごかして「これで いれる」</li></ol>なまえの もじが わくに はいると、さいごの ヒントで こたえが みえちゃうので きを つけてね。</div>
+  <div class="imp"><button class="next" data-poster>せいぞろいポスターから まとめて いれる</button><p class="note" id="pmsg" aria-live="polite">「ティニピン せいぞろいポスター」の がぞうを えらぶと、82ひきぶんを きりわけて しゃしんの ない キャラに いれます(なまえの ぶぶんは きりとりません)。がぞうは この ブラウザの なかで きりわけます。</p></div>
+  ${can?'':`<p class="note" style="margin-top:0">この ブラウザでは しゃしんを ほぞん できないみたい(プライベートブラウズでは ほぞん できません)。いま いれた しゃしんは ページを とじると きえます。</p>`}
+  <div class="grid">${list.map(c=>`<div class="ent"><div class="pic">${pics[c.id]?`<img alt="${esc(c.n)}" src="${esc(pics[c.id].url)}">`:'しゃしん<br>なし'}</div><b>${esc(c.n)}</b><small>${esc(G[c.g])}・${esc(c.h[0])}</small><div class="row"><button data-up="${c.id}">${pics[c.id]?'とりなおす':'しゃしん'}</button>${pics[c.id]?`<button class="spot" data-spot="${c.id}" aria-label="${esc(c.n)}の ヒントの ばしょを えらぶ">ばしょ</button>`:''}${pics[c.id]?`<button class="del" data-del="${c.id}" aria-label="${esc(c.n)}の しゃしんを けす">けす</button>`:''}</div></div>`).join('')}</div>`;
+}
+let upFor=null;
+async function shrink(f){
+  const img=await loadImg(URL.createObjectURL(f));const s=Math.min(1,640/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  return new Promise(r=>cv.toBlob(r,f.type==='image/png'?'image/png':'image/jpeg',.88));
+}
+// えらんだ がぞうを その ばで しかくく きりとる
+const crop=document.getElementById('crop'),cimg=document.getElementById('cimg'),cbox=document.getElementById('cbox'),csize=document.getElementById('csize');
+let cs=null;
+function cdraw(){
+  if(!cs)return;const k=cimg.clientWidth/cs.W;
+  cs.sz=Math.min(cs.sz,cs.W,cs.H);cs.x=Math.max(0,Math.min(cs.W-cs.sz,cs.x));cs.y=Math.max(0,Math.min(cs.H-cs.sz,cs.y));
+  Object.assign(cbox.style,{left:cimg.offsetLeft+cs.x*k+'px',top:cimg.offsetTop+cs.y*k+'px',width:cs.sz*k+'px',height:cs.sz*k+'px'});
+}
+file.addEventListener('change',async()=>{
+  const f=file.files[0],id=upFor;file.value='';if(!f||!id)return;
+  try{
+    const url=URL.createObjectURL(f),img=await loadImg(url);const W=img.naturalWidth,H=img.naturalHeight;
+    const sz=Math.round(Math.min(W,H)*(H>W*1.4?.8:.9));
+    cs={id,url,W,H,sz,x:(W-sz)/2,y:H>W*1.4?H*.12:(H-sz)/2,max:Math.min(W,H)};
+    document.getElementById('cname').textContent=by[id].n;
+    csize.value=Math.round(100*sz/cs.max);cimg.src=url;crop.hidden=false;
+    cimg.onload=()=>cdraw();
+  }catch(e){showErr('がぞうを ひらけませんでした')}
+});
+csize.addEventListener('input',()=>{if(!cs)return;const c=cs.sz/2,cx=cs.x+c,cy=cs.y+c;cs.sz=Math.max(40,cs.max*csize.value/100);cs.x=cx-cs.sz/2;cs.y=cy-cs.sz/2;cdraw()});
+let drag=null;
+cbox.addEventListener('pointerdown',e=>{if(!cs)return;drag={px:e.clientX,py:e.clientY,x:cs.x,y:cs.y};cbox.setPointerCapture(e.pointerId);e.preventDefault()});
+cbox.addEventListener('pointermove',e=>{if(!drag)return;const k=cs.W/cimg.clientWidth;cs.x=drag.x+(e.clientX-drag.px)*k;cs.y=drag.y+(e.clientY-drag.py)*k;cdraw()});
+cbox.addEventListener('pointerup',()=>drag=null);cbox.addEventListener('pointercancel',()=>drag=null);
+addEventListener('resize',cdraw);
+function closeCrop(){crop.hidden=true;if(cs)URL.revokeObjectURL(cs.url);cs=null}
+async function doCrop(){
+  if(!cs)return;const c=cs;const cv=document.createElement('canvas');cv.width=cv.height=480;
+  cv.getContext('2d').drawImage(cimg,c.x,c.y,c.sz,c.sz,0,0,480,480);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));closeCrop();
+  try{const prev=pics[c.id];await savePic(c.id,blob,{});book();if(assets&&prev&&prev.asset&&prev.asset!==pics[c.id].asset)assets.delete(prev.asset).catch(()=>{})}
+  catch(e){showErr('しゃしんを ほぞん できませんでした')}
+}
+const num=v=>typeof v==='number'&&v>=0&&v<=100?v:null;
+// ヒントの ばしょを えらぶ
+const spot=document.getElementById('spot'),simg=document.getElementById('simg'),sdot=document.getElementById('sdot'),sprev=document.getElementById('sprev');let sp=null;
+function spotDraw(){if(!sp)return;sdot.style.left=sp.fx+'%';sdot.style.top=sp.fy+'%';sprev.style.transformOrigin=sp.fx+'% '+sp.fy+'%'}
+function openSpot(id){const c=by[id],f=focus(c);sp={id,fx:f[0],fy:f[1]};document.getElementById('sname').textContent=c.n;simg.src=sprev.src=pics[id].url;spot.hidden=false;spotDraw()}
+simg.parentElement.addEventListener('pointerdown',e=>{if(!sp)return;const r=simg.getBoundingClientRect();
+  sp.fx=Math.round(Math.max(0,Math.min(100,100*(e.clientX-r.left)/r.width)));sp.fy=Math.round(Math.max(0,Math.min(100,100*(e.clientY-r.top)/r.height)));spotDraw()});
+async function saveSpot(){
+  const c=sp;spot.hidden=true;sp=null;if(!c||!pics[c.id])return;pics[c.id].fx=c.fx;pics[c.id].fy=c.fy;
+  try{if(db&&pics[c.id].asset)await db.doc('pics/'+c.id).update({fx:c.fx,fy:c.fy})}catch(e){showErr('ばしょを ほぞん できませんでした')}
+}
+const pfile=document.getElementById('pfile');let busy=false;
+async function savePic(id,blob,extra){
+  pics[id]=Object.assign({url:URL.createObjectURL(blob),local:true},extra);
+  if(!assets)return;
+  const r=await assets.upload(blob);
+  if(db)await db.doc('pics/'+id).set(Object.assign({asset:r.id},extra));
+  URL.revokeObjectURL(pics[id].url);pics[id]=Object.assign({url:blobUrl(r.id),asset:r.id},extra);
+}
+pfile.addEventListener('change',async()=>{
+  const f=pfile.files[0];pfile.value='';if(!f||busy)return;
+  const say=t=>{const m=document.getElementById('pmsg');if(m)m.textContent=t};
+  try{
+    const img=await loadImg(URL.createObjectURL(f));
+    if(Math.abs(img.width/img.height-2560/1108)>.03){say('この がぞうは せいぞろいポスターと かたちが ちがうみたい。ポスター ぜんたいが うつった がぞうを えらんでね。');return}
+    busy=true;const k=img.width/2560,todo=CELLS.filter(([id])=>!pics[id]);let n=0;
+    for(const [id,x,y] of todo){
+      const cv=document.createElement('canvas');cv.width=288;cv.height=268;
+      cv.getContext('2d').drawImage(img,(x-72)*k,(y-148)*k,144*k,134*k,0,0,288,268);
+      const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));
+      await savePic(id,blob,{poster:true});n++;say(`とりこみちゅう… ${n} / ${todo.length}`);
+    }
+    busy=false;book();say(todo.length?`${n}ひきぶん いれました!`:'もう ぜんぶ はいっているよ');
+  }catch(e){busy=false;say('とりこめませんでした。もういちど ためしてね。')}
+});
+function showErr(t){const n=document.createElement('p');n.className='note';n.textContent=t;main.prepend(n);setTimeout(()=>n.remove(),5000)}
+async function del(id){
+  const p=pics[id];delete pics[id];book();
+  try{if(db)await db.doc('pics/'+id).delete();if(assets&&p&&p.asset)await assets.delete(p.asset)}catch(e){showErr('けせませんでした')}
+}
+function loadImg(src){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=src})}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.mode){mode=t.dataset.mode;game=null;draw()}
+  else if(t.hasAttribute('data-fake')){fakeOn=!fakeOn;try{localStorage.setItem('tp-fake',fakeOn?'1':'0')}catch(e){}t.setAttribute('aria-pressed',fakeOn)}
+  else if(t.dataset.speed){speed=+t.dataset.speed;try{localStorage.setItem('tp-speed',speed)}catch(e){}setup()}
+  else if(t.hasAttribute('data-start'))start();
+  else if(t.hasAttribute('data-more')){if(!game.done&&game.shown<game.st.length){game.skip+=speed*game.shown-elapsed();update()}}
+  else if(t.dataset.k!==undefined)answer(+t.dataset.k);
+  else if(t.hasAttribute('data-next')){game.i++;draw()}
+  else if(t.hasAttribute('data-again')){game=null;draw()}
+  else if(t.dataset.f){filt=t.dataset.f;book()}
+  else if(t.hasAttribute('data-poster')){if(!busy)pfile.click()}
+  else if(t.hasAttribute('data-ccancel'))closeCrop();
+  else if(t.dataset.spot)openSpot(t.dataset.spot);
+  else if(t.hasAttribute('data-scancel')){spot.hidden=true;sp=null}
+  else if(t.hasAttribute('data-sok'))saveSpot();
+  else if(t.hasAttribute('data-cok'))doCrop();
+  else if(t.dataset.up){upFor=t.dataset.up;file.click()}
+  else if(t.dataset.del)del(t.dataset.del);
+});
+draw();
+(async()=>{
+  try{await WEB.open();assets=WEB.assets;db=WEB.db}catch(e){if(mode==='book')book();return}
+  db.collection('pics').onSnapshot(s=>{
+    for(const k of Object.keys(pics))if(!pics[k].local)delete pics[k];
+    s.docs.forEach(d=>{const v=d.data();if(by[d.id]&&v&&typeof v.asset==='string'&&!pics[d.id]?.local)pics[d.id]={url:blobUrl(v.asset),asset:v.asset,poster:!!v.poster,fx:num(v.fx),fy:num(v.fy)}});
+    if(!busy&&mode==='book')book();
+  },()=>{});
+  if(mode==='book')book();
+})();
+}
+</script>
+</body>
+</html>
