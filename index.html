@@ -112,6 +112,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .card.end{justify-content:flex-start;gap:4px}.card.end .q{margin:0}.end .big{margin:0}.end .stars{margin:0}
 .log{flex:1;min-height:60px;overflow-y:auto;margin:6px auto;width:100%;columns:2;column-gap:18px}.log li{break-inside:avoid;font-size:15px;padding:3px 2px}
 .card.end .next{flex:none}
+.nm{display:flex;gap:6px;justify-content:center;margin:4px auto;max-width:440px;width:100%}.nm .chip{flex:none}.nm input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border:3px solid var(--line);border-radius:999px}.nm .nb{margin:4px 0}
+.rk{flex:1;min-height:80px;display:flex;flex-direction:column;width:100%;max-width:440px;margin:0 auto}.rkt{margin:4px 0;font-weight:900;color:var(--pink)}
+.rank{list-style:none;padding:0;margin:0;overflow-y:auto;flex:1;text-align:left}.rank li{display:flex;gap:8px;align-items:center;padding:3px 6px;border-bottom:2px dotted var(--line);font-weight:700}
+.rank .no{width:1.6em;text-align:center;font-weight:900;color:var(--pink)}.rank .who{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank li.me{background:#fff3b0;border-radius:8px}.rank li.none{justify-content:center;color:#888}
+.rank li:nth-child(1) .no{color:#e0a400}.dl{margin:0 auto;max-width:440px;width:100%;text-align:left}.dl summary{cursor:pointer;font-weight:700;text-align:center}.dl .log{max-height:30vh;flex:none}
 body:not([data-mode=book]) .wrap>.note{display:none}
 body[data-mode=book] main{overflow-y:auto;display:block}
 body[data-mode=book] .wrap>.note{flex:none;max-height:28vh;overflow:auto;margin-top:8px}
@@ -303,6 +308,8 @@ const LOOK={"hachu": "ピンクで、ハートの かざりの ついた なが�
 for(const c of C)if(LOOK[c.id]&&!c.h.some(h=>h.startsWith('みため:')))c.h.splice(1,0,'みため:'+LOOK[c.id]);
 // せいぞろいポスター(2560x1108)の マスの まんなか x と なまえラベルの うえ y
 const CELLS=[["hachu",394,164],["baro",547,164],["aza",699,164],["chacha",852,164],["lala",1004,164],["happ",1157,164],["mane",89,340],["naru",242,340],["biku",394,340],["jela",547,340],["stamp",699,340],["pera",852,340],["hoshi",1004,340],["oko",1157,340],["bebi",89,517],["sleep",242,517],["peta",394,517],["curi",547,517],["toy",699,517],["bake",852,517],["fura",1004,517],["nora",1157,517],["kiki",1399,164],["cham",1551,164],["terere",1704,164],["win",1856,164],["poka",2008,164],["marge",2160,164],["poro",2313,164],["dara",2465,164],["iya",1399,340],["cue",1551,340],["waru",1704,340],["gata",1856,340],["picto",2008,340],["power",2160,340],["sakasa",2313,340],["mach",2465,340],["buru",1551,517],["gari",1704,517],["hie",1856,517],["biriri",2008,517],["arrow",2160,517],["ego",2313,517],["coco",547,705],["nico",699,705],["mako",852,705],["kocho",89,882],["meso",242,882],["kanae",394,882],["fuwa",547,882],["kakure",699,882],["sassa",852,882],["cook",1004,882],["knit",1157,882],["dahe",89,1059],["memo",242,1059],["hime",394,1059],["pair",547,1059],["age",699,1059],["horu",852,1059],["ballet",1004,1059],["wonder",1157,1059],["wawa",1704,705],["nene",1856,705],["soso",2008,705],["lucky",2160,705],["sekka",1551,882],["mogu",1704,882],["hot",1856,882],["pipo",2008,882],["cheer",2160,882],["naosu",2313,882],["chie",2465,882],["osha",1399,1059],["stop",1551,1059],["pochan",1704,1059],["aso",1856,1059],["choki",2008,1059],["sune",2160,1059],["uta",2313,1059],["kurun",2465,1059]];
+// ぜんいん ずかん がぞう(2206x4492)の マスの え の ぶぶん [id,x,y,w,h]
+const ZCELLS=[["hachu",55,290,170,166],["baro",269,290,170,166],["aza",483,290,170,166],["chacha",697,290,170,166],["lala",911,290,170,166],["happ",1125,290,170,166],["kiki",1339,290,170,166],["cham",1553,290,170,166],["terere",1767,290,170,166],["win",1981,290,170,166],["poka",55,554,170,166],["marge",269,554,170,166],["poro",483,554,170,166],["dara",697,554,170,166],["mane",911,554,170,166],["naru",1125,554,170,166],["biku",1339,554,170,166],["jela",1553,554,170,166],["stamp",1767,554,170,166],["pera",1981,554,170,166],["hoshi",55,818,170,166],["oko",269,818,170,166],["iya",483,818,170,166],["cue",697,818,170,166],["waru",911,818,170,166],["gata",1125,818,170,166],["picto",1339,818,170,166],["power",1553,818,170,166],["sakasa",1767,818,170,166],["mach",1981,818,170,166],["bebi",55,1082,170,166],["sleep",269,1082,170,166],["peta",483,1082,170,166],["curi",697,1082,170,166],["toy",911,1082,170,166],["bake",1125,1082,170,166],["fura",1339,1082,170,166],["nora",1553,1082,170,166],["buru",1981,1082,170,166],["gari",55,1346,170,166],["hie",269,1346,170,166],["biriri",483,1346,170,166],["arrow",697,1346,170,166],["ego",911,1346,170,166],["coco",269,1706,170,166],["nico",483,1706,170,166],["mako",697,1706,170,166],["kocho",911,1706,170,166],["meso",1125,1706,170,166],["kanae",1339,1706,170,166],["fuwa",1553,1706,170,166],["kakure",1767,1706,170,166],["sassa",1981,1706,170,166],["cook",55,1970,170,166],["knit",269,1970,170,166],["memo",697,1970,170,166],["hime",911,1970,170,166],["pair",1125,1970,170,166],["age",1339,1970,170,166],["horu",1553,1970,170,166],["ballet",1767,1970,170,166],["wonder",1981,1970,170,166],["wawa",269,2330,170,166],["nene",483,2330,170,166],["soso",697,2330,170,166],["lucky",911,2330,170,166],["dahe",1125,2330,170,166],["sekka",1339,2330,170,166],["mogu",1553,2330,170,166],["hot",1767,2330,170,166],["pipo",1981,2330,170,166],["cheer",55,2594,170,166],["naosu",269,2594,170,166],["chie",483,2594,170,166],["osha",697,2594,170,166],["stop",911,2594,170,166],["pochan",1125,2594,170,166],["aso",1339,2594,170,166],["choki",1553,2594,170,166],["sune",1767,2594,170,166],["uta",1981,2594,170,166],["kurun",55,2858,170,166],["sharin",269,3208,170,184],["powan",483,3208,170,184],["puyon",697,3208,170,184],["supa",911,3208,170,184],["ama",1125,3208,170,184],["puku",55,3568,170,184],["candy",269,3568,170,184],["meren",483,3568,170,184],["sand",697,3568,170,184],["waffle",911,3568,170,184],["rori",1125,3568,170,184],["dona",1339,3568,170,184],["maca",1553,3568,170,184],["panke",1767,3568,170,184],["kaama",1981,3568,170,184],["yogu",55,3832,170,184],["kori",269,3832,170,184],["pudding",483,3832,170,184],["maro",697,3832,170,184],["choco",911,3832,170,184],["kamen",55,4192,170,184],["nurse",269,4192,170,184]];
 const FAKE=['モフピン','キラリピン','ルンルンピン','ニャンピン','ポッピン','ソラピン','ユメピン','ピカピン','ニジピン','パタピン','コロピン','ルナピン','ベルピン','モモピン','チュチュピン','ピヨピン','ミントピン','リボピン','ポムピン','トコピン','フリルピン','スヤピン','ポンポンピン','ゴロピン','マリピン','ルルピン','ネムピン','ツンピン','ピチピン','ホイップピン','ラテピン','クッキーピン','ゼリーピン','カミナリピン','ホタルピン','ハモピン','モクモクピン','シャボンピン','ツララピン','ドキドキピン'];
 const by=Object.fromEntries(C.map(c=>[c.id,c]));
 const pics={};let db=null,assets=null,mode='feat',filt='all';
@@ -437,8 +444,53 @@ function finish(){
   const stars=Math.round(5*s/max);
   main.innerHTML=`<div class="card end"><p class="q">スコア</p><p class="big pop">${s}<small>てん</small></p>
   <p class="stars" style="font-size:32px" aria-label="ほし ${stars}こ">${STAR.repeat(stars)||'&nbsp;'}</p>${nb?'<p class="nb">ハイスコア こうしん!</p>':''}<p class="q" style="font-size:22px">${r}</p>
-  <ul class="log">${game.log.map(l=>`<li><span>${esc(l.n)}</span><b>${l.p?l.p+'てん':'—'}</b></li>`).join('')}</ul>
+  ${s>0?`<form class="nm" id="nm"><input id="nmi" maxlength="10" placeholder="ニックネーム" autocomplete="off" value="${esc(myName())}"><button class="chip" type="submit">ランキングに のせる</button></form>`:''}
+  <div class="rk"><p class="rkt" id="rkt"></p><ol class="rank" id="rank"></ol></div>
+  <details class="dl"><summary>こたえの きろく</summary><ul class="log">${game.log.map(l=>`<li><span>${esc(l.n)}</span><b>${l.p?l.p+'てん':'—'}</b></li>`).join('')}</ul></details>
   <button class="next" data-again>もういちど</button></div>`;
+  game.saved=null;drawRank();
+}
+// ハイスコア ランキング(アーティファクトでは みんなで きょうゆう、それいがいは この ブラウザの なか)
+let rankAll=[],rankMine=[],rankOn=false,myId=null;
+const myName=()=>{try{return localStorage.getItem('tp-name')||''}catch(e){return ''}};
+const localRank=()=>{try{const v=JSON.parse(localStorage.getItem('tp-rank'));return Array.isArray(v)?v:[]}catch(e){return []}};
+function cleanRec(r){
+  if(!r||typeof r.name!=='string'||typeof r.score!=='number'||!SPEEDS.some(([v])=>v===r.speed))return null;
+  const name=r.name.trim().slice(0,10);if(!name)return null;
+  return {name,score:Math.max(0,Math.min(1000,Math.round(r.score))),speed:r.speed,at:typeof r.at==='number'?r.at:0};
+}
+const sortRank=a=>a.sort((x,y)=>y.score-x.score||x.at-y.at);
+function drawRank(){
+  const ol=document.getElementById('rank');if(!ol)return;
+  const lbl=(SPEEDS.find(([v])=>v===speed)||[])[1]||'';
+  document.getElementById('rkt').textContent=(rankOn?'みんなの':'この けいたいの')+' ランキング('+lbl+')'+(rankOn?' ・なまえは みんなに みえるよ':'');
+  const top=sortRank((rankOn?rankAll:localRank()).map(cleanRec).filter(r=>r&&r.speed===speed)).slice(0,10);
+  ol.innerHTML=top.length?top.map((r,i)=>`<li class="${game&&game.saved&&game.saved.at===r.at&&game.saved.name===r.name?'me':''}"><span class="no">${i+1}</span><span class="who">${esc(r.name)}</span><b>${r.score}てん</b></li>`).join(''):'<li class="none">まだ だれも いないよ。いちばん のりしよう!</li>';
+}
+async function saveRank(name){
+  name=name.trim().slice(0,10);if(!name||!game||game.saved)return;
+  try{localStorage.setItem('tp-name',name)}catch(e){}
+  const rec={name,score:game.score,speed,at:Date.now()};game.saved=rec;
+  const f=document.getElementById('nm');if(f)f.innerHTML='<p class="nb">ランキングに のせたよ!</p>';
+  if(rankOn&&db&&myId){
+    rankMine=sortRank([...rankMine.map(cleanRec).filter(Boolean),rec]).slice(0,30);rankAll=rankAll.concat([rec]);drawRank();
+    try{await db.doc('scores/'+myId).set({e:rankMine})}catch(e){showErr('ランキングに のせられませんでした')}
+  }else{
+    try{localStorage.setItem('tp-rank',JSON.stringify(sortRank([...localRank().map(cleanRec).filter(Boolean),rec]).slice(0,60)))}catch(e){}
+    drawRank();
+  }
+}
+document.addEventListener('submit',e=>{if(e.target.id==='nm'){e.preventDefault();saveRank(document.getElementById('nmi').value)}});
+async function initRank(){
+  if(!window.claude||!db)return;
+  let user=null;try{user=await claude.use('user')}catch(e){}
+  try{myId=user&&await user.id()}catch(e){myId=null}
+  if(!myId)return;
+  db.collection('scores').onSnapshot(s=>{
+    const all=[];let mine=[];
+    s.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.e)){const e=v.e.slice(0,30);all.push(...e);if(d.id===myId)mine=e}});
+    rankAll=all;rankMine=mine;rankOn=true;drawRank();
+  },()=>{});
 }
 function book(){
   const list=C.filter(c=>filt==='all'||(filt==='nopic'?!pics[c.id]:c.g===filt));const missing=C.filter(c=>!pics[c.id]).length;const have=C.filter(c=>pics[c.id]).length;
@@ -446,7 +498,7 @@ function book(){
   main.innerHTML=`<div class="bar"><span>ずかん(${C.length}ひき・しゃしん ${have})</span></div>
   <div class="filters">${[['all','ぜんぶ'],['nopic',`しゃしん なし(${missing})`],...Object.entries(G)].map(([k,v])=>`<button data-f="${k}" aria-pressed="${filt===k}">${v}</button>`).join('')}</div>
   <div class="help"><b>しゃしんの いれかた</b><ol><li>「しゃしん なし」を おして、まだ しゃしんが ない キャラを だす</li><li>キャラの「しゃしん」ボタンを おして、スクショや しゃしんを えらぶ</li><li>でてきた わくを キャラの ところに うごかして「これで いれる」</li></ol>なまえの もじが わくに はいると、さいごの ヒントで こたえが みえちゃうので きを つけてね。</div>
-  <div class="imp"><button class="next" data-poster>せいぞろいポスターから まとめて いれる</button><p class="note" id="pmsg" aria-live="polite">「ティニピン せいぞろいポスター」の がぞうを えらぶと、82ひきぶんを きりわけて しゃしんの ない キャラに いれます(なまえの ぶぶんは きりとりません)。がぞうは この ブラウザの なかで きりわけます。</p></div>
+  <div class="imp"><button class="next" data-poster>まとめて いれる(ずかん・ポスター)</button><p class="note" id="pmsg" aria-live="polite">「ティニピン ぜんいん ずかん」の がぞうを えらぶと 104ひき ぜんぶ、「せいぞろいポスター」なら 82ひきぶんを きりわけて いれます(なまえの ぶぶんは きりとりません)。じぶんで とった しゃしんは そのまま のこします。がぞうは この ブラウザの なかで きりわけます。</p></div>
   ${can?'':`<p class="note" style="margin-top:0">この ブラウザでは しゃしんを ほぞん できないみたい(プライベートブラウズでは ほぞん できません)。いま いれた しゃしんは ページを とじると きえます。</p>`}
   <div class="grid">${list.map(c=>`<div class="ent"><div class="pic">${pics[c.id]?`<img alt="${esc(c.n)}" src="${esc(pics[c.id].url)}">`:'しゃしん<br>なし'}</div><b>${esc(c.n)}</b><small>${esc(G[c.g])}・${esc(c.h[0])}</small><div class="row"><button data-up="${c.id}">${pics[c.id]?'とりなおす':'しゃしん'}</button>${pics[c.id]?`<button class="spot" data-spot="${c.id}" aria-label="${esc(c.n)}の ヒントの ばしょを えらぶ">ばしょ</button>`:''}${pics[c.id]?`<button class="del" data-del="${c.id}" aria-label="${esc(c.n)}の しゃしんを けす">けす</button>`:''}</div></div>`).join('')}</div>`;
 }
@@ -514,7 +566,18 @@ pfile.addEventListener('change',async()=>{
   const say=t=>{const m=document.getElementById('pmsg');if(m)m.textContent=t};
   try{
     const img=await loadImg(URL.createObjectURL(f));
-    if(Math.abs(img.width/img.height-2560/1108)>.03){say('この がぞうは せいぞろいポスターと かたちが ちがうみたい。ポスター ぜんたいが うつった がぞうを えらんでね。');return}
+    if(Math.abs(img.width/img.height-2206/4492)<.02){
+      busy=true;const k=img.width/2206,todo=ZCELLS.filter(([id])=>by[id]&&(!pics[id]||pics[id].poster||pics[id].zukan));let n=0;
+      for(const [id,x,y,w,h] of todo){
+        const cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;
+        cv.getContext('2d').drawImage(img,x*k,y*k,w*k,h*k,0,0,w*2,h*2);
+        const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));const prev=pics[id];
+        await savePic(id,blob,{zukan:true});n++;say(`とりこみちゅう… ${n} / ${todo.length}`);
+        if(assets&&prev&&prev.asset&&prev.asset!==pics[id].asset)assets.delete(prev.asset).catch(()=>{});
+      }
+      busy=false;book();say(todo.length?`${n}ひきぶん いれました!`:'もう ぜんぶ じぶんで いれた しゃしんに なっているよ');return;
+    }
+    if(Math.abs(img.width/img.height-2560/1108)>.03){say('この がぞうは せいぞろいポスターとも ぜんいん ずかんとも かたちが ちがうみたい。がぞう ぜんたいを えらんでね。');return}
     busy=true;const k=img.width/2560,todo=CELLS.filter(([id])=>!pics[id]);let n=0;
     for(const [id,x,y] of todo){
       const cv=document.createElement('canvas');cv.width=288;cv.height=268;
@@ -556,10 +619,11 @@ draw();
   try{await WEB.open();assets=WEB.assets;db=WEB.db}catch(e){if(mode==='book')book();return}
   db.collection('pics').onSnapshot(s=>{
     for(const k of Object.keys(pics))if(!pics[k].local)delete pics[k];
-    s.docs.forEach(d=>{const v=d.data();if(by[d.id]&&v&&typeof v.asset==='string'&&!pics[d.id]?.local)pics[d.id]={url:blobUrl(v.asset),asset:v.asset,poster:!!v.poster,fx:num(v.fx),fy:num(v.fy)}});
+    s.docs.forEach(d=>{const v=d.data();if(by[d.id]&&v&&typeof v.asset==='string'&&!pics[d.id]?.local)pics[d.id]={url:blobUrl(v.asset),asset:v.asset,poster:!!v.poster,zukan:!!v.zukan,fx:num(v.fx),fy:num(v.fy)}});
     if(!busy&&mode==='book')book();
   },()=>{});
   if(mode==='book')book();
+  initRank();
 })();
 }
 </script>
