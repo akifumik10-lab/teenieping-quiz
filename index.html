@@ -319,7 +319,8 @@ const WEB=(()=>{
   const open=()=>dbp||(dbp=new Promise((ok,ng)=>{const r=indexedDB.open('tp-quiz',1);r.onupgradeneeded=()=>{r.result.createObjectStore('blobs');r.result.createObjectStore('pics')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}));
   const tx=async(store,mode,fn)=>{const d=await open();return new Promise((ok,ng)=>{const t=d.transaction(store,mode),st=t.objectStore(store),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)})};
   const all=async()=>{const d=await open();return new Promise((ok,ng)=>{const out=[],t=d.transaction('pics'),c=t.objectStore('pics').openCursor();c.onsuccess=()=>{const k=c.result;if(k){out.push([k.key,k.value]);k.continue()}else ok(out)};c.onerror=()=>ng(c.error)})};
-  const notify=async()=>{if(!listener)return;const rows=await all();
+  let nt=null;const notify=()=>{clearTimeout(nt);nt=setTimeout(()=>notifyNow().catch(()=>{}),400)};
+  const notifyNow=async()=>{if(!listener)return;const rows=await all();
     for(const [,v] of rows)if(v&&v.asset&&!urlCache[v.asset]){const b=await tx('blobs','readonly',st=>st.get(v.asset));if(b)urlCache[v.asset]=URL.createObjectURL(b)}
     listener({docs:rows.map(([id,v])=>({id,data:()=>v}))})};
   const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -331,7 +332,7 @@ const WEB=(()=>{
       update:async v=>{const cur=await tx('pics','readonly',st=>st.get(id))||{};await tx('pics','readwrite',st=>st.put(Object.assign(cur,v),id));notify()},
       delete:async()=>{await tx('pics','readwrite',st=>st.delete(id));notify()},
       get:async()=>{const v=await tx('pics','readonly',st=>st.get(id));return {exists:!!v,data:()=>v}}}},
-      collection:()=>({onSnapshot:(cb,err)=>{listener=cb;notify().catch(e=>err&&err(e));return ()=>{listener=null}}})}};
+      collection:()=>({onSnapshot:(cb,err)=>{listener=cb;notifyNow().catch(e=>err&&err(e));return ()=>{listener=null}}})}};
 })();
 const main=document.getElementById('main'),file=document.getElementById('file');
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -451,7 +452,14 @@ function finish(){
   game.saved=null;drawRank();
 }
 // ハイスコア ランキング(アーティファクトでは みんなで きょうゆう、それいがいは この ブラウザの なか)
-let rankAll=[],rankMine=[],rankOn=false,myId=null;
+// RANK_URL に Google Apps Script の ウェブアプリ URL を いれると、どの けいたいでも みんなで きょうゆう できる
+const RANK_URL='';
+let rankAll=[],rankMine=[],rankOn=false,myId=null;const remote={};
+async function loadRemote(){
+  if(!RANK_URL)return;const sp=speed;
+  try{const r=await fetch(RANK_URL+'?speed='+sp,{cache:'no-store'});const v=await r.json();if(Array.isArray(v)){remote[sp]=v;if(sp===speed)drawRank(true)}}
+  catch(e){remote[sp]=remote[sp]||null;const t=document.getElementById('rkt');if(t&&!remote[sp])t.textContent='ランキングを よみこめませんでした'}
+}
 const myName=()=>{try{return localStorage.getItem('tp-name')||''}catch(e){return ''}};
 const localRank=()=>{try{const v=JSON.parse(localStorage.getItem('tp-rank'));return Array.isArray(v)?v:[]}catch(e){return []}};
 function cleanRec(r){
@@ -460,11 +468,13 @@ function cleanRec(r){
   return {name,score:Math.max(0,Math.min(1000,Math.round(r.score))),speed:r.speed,at:typeof r.at==='number'?r.at:0};
 }
 const sortRank=a=>a.sort((x,y)=>y.score-x.score||x.at-y.at);
-function drawRank(){
+function drawRank(fromNet){
   const ol=document.getElementById('rank');if(!ol)return;
+  const net=!rankOn&&!!RANK_URL;if(net&&!fromNet&&!remote[speed])ol.innerHTML='<li class="none">よみこみちゅう…</li>';
+  if(net&&!fromNet)loadRemote();if(net&&!remote[speed])return;
   const lbl=(SPEEDS.find(([v])=>v===speed)||[])[1]||'';
-  document.getElementById('rkt').textContent=(rankOn?'みんなの':'この けいたいの')+' ランキング('+lbl+')'+(rankOn?' ・なまえは みんなに みえるよ':'');
-  const top=sortRank((rankOn?rankAll:localRank()).map(cleanRec).filter(r=>r&&r.speed===speed)).slice(0,10);
+  document.getElementById('rkt').textContent=(rankOn||net?'みんなの':'この けいたいの')+' ランキング('+lbl+')'+(rankOn||net?' ・なまえは みんなに みえるよ':'');
+  const top=sortRank((rankOn?rankAll:net?remote[speed]:localRank()).map(cleanRec).filter(r=>r&&r.speed===speed)).slice(0,10);
   ol.innerHTML=top.length?top.map((r,i)=>`<li class="${game&&game.saved&&game.saved.at===r.at&&game.saved.name===r.name?'me':''}"><span class="no">${i+1}</span><span class="who">${esc(r.name)}</span><b>${r.score}てん</b></li>`).join(''):'<li class="none">まだ だれも いないよ。いちばん のりしよう!</li>';
 }
 async function saveRank(name){
@@ -475,6 +485,10 @@ async function saveRank(name){
   if(rankOn&&db&&myId){
     rankMine=sortRank([...rankMine.map(cleanRec).filter(Boolean),rec]).slice(0,30);rankAll=rankAll.concat([rec]);drawRank();
     try{await db.doc('scores/'+myId).set({e:rankMine})}catch(e){showErr('ランキングに のせられませんでした')}
+  }else if(RANK_URL){
+    remote[speed]=sortRank([...(remote[speed]||[]),rec]);drawRank(true);
+    try{await fetch(RANK_URL,{method:'POST',body:JSON.stringify(rec)});}catch(e){}
+    setTimeout(loadRemote,800);
   }else{
     try{localStorage.setItem('tp-rank',JSON.stringify(sortRank([...localRank().map(cleanRec).filter(Boolean),rec]).slice(0,60)))}catch(e){}
     drawRank();
@@ -563,8 +577,8 @@ async function savePic(id,blob,extra){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // ひとつの canvas を つかいまわす(スマホで canvas を たくさん つくると メモリぎれに なるため)
-const icv=document.createElement('canvas');
-async function cut(img,sx,sy,sw,sh,w,h){
+const cvs=[0,1,2,3].map(()=>document.createElement('canvas'));
+async function cut(icv,img,sx,sy,sw,sh,w,h){
   icv.width=w;icv.height=h;const g=icv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(img,sx,sy,sw,sh,0,0,w,h);
   const blob=await new Promise(r=>icv.toBlob(r,'image/jpeg',.9));
   if(!blob)throw new Error('きりだし しっぱい');return blob;
@@ -587,11 +601,13 @@ pfile.addEventListener('change',async()=>{
   }else{say(`この がぞう(${W}×${H})は ぜんいん ずかんとも せいぞろいポスターとも かたちが ちがうみたい。きりとらずに がぞう ぜんたいを えらんでね。`);return}
   if(!jobs.length){say('もう ぜんぶ はいっているよ');return}
   busy=true;let n=0,ng=0,why='';
-  for(const [id,sx,sy,sw,sh,w,h,extra] of jobs){
-    try{await saveTry(id,await cut(img,sx,sy,sw,sh,w,h),extra);n++}
-    catch(e){ng++;why=why||String(e&&e.message||e)}
-    say(`とりこみちゅう… ${n+ng} / ${jobs.length}`);
-  }
+  let next=0;
+  await Promise.all(cvs.map(async icv=>{
+    while(next<jobs.length){const [id,sx,sy,sw,sh,w,h,extra]=jobs[next++];
+      try{await saveTry(id,await cut(icv,img,sx,sy,sw,sh,w,h),extra);n++}
+      catch(e){ng++;why=why||String(e&&e.message||e)}
+      say(`とりこみちゅう… ${n+ng} / ${jobs.length}`);}
+  }));
   busy=false;book();
   say(ng?`${n}ひきぶん いれました。${ng}ひきぶんは うまく いかなかったので、もういちど「まとめて いれる」を おしてね。(${why.slice(0,80)})`:`${n}ひきぶん いれました!`);
 });
